@@ -19,7 +19,7 @@ export function key(s,x,y,z,i,c,ext=3.2,rad=6){const l=new T.DirectionalLight(c|
 // density texture ρ(θ)
 export const RT=new T.DataTexture(new Float32Array(NR),NR,1,T.RedFormat,T.FloatType);
 export const MX=new T.DataTexture(mk.v,NR,1,T.RedFormat,T.FloatType); // pickup contour
-export const U={M:{value:MX},ma:{value:1},s:{value:0},rot:{value:0},rg:{value:20},R:{value:RT},px:{value:1},pk:{value:1},kd:{value:0},kt:{value:0},sg:{value:.1},pw:{value:.02},lv:{value:0}};
+export const U={M:{value:MX},ma:{value:1},s:{value:0},rot:{value:0},rg:{value:20},R:{value:RT},px:{value:1},pk:{value:1},kd:{value:0},kt:{value:0},sg:{value:.1},pw:{value:.02},lv:{value:0},gw:{value:1}};
 const HEAD=`attribute float th,sp,jit,n1,n2;uniform float s,rot,rg,pk,kd,kt,pw,ma;uniform sampler2D R,M;float mk(float t){return texelFetch(M,ivec2(int(fract(t/6.28318530718)*${NR}.),0),0).r;}float dn(float t){return texelFetch(R,ivec2(int(fract(t/6.28318530718)*${NR}.),0),0).r;}\n`;
 const attrs=(g,n,C)=>{const a=(v,k)=>new C(v,k);g.setAttribute('th',a(r.th,1));g.setAttribute('sp',a(r.p,1));g.setAttribute('n1',a(r.n1,1));g.setAttribute('n2',a(r.n2,1));const j=new Float32Array(NP);for(let i=0;i<NP;i++)j[i]=(i*.3819660113%1)*2-1;g.setAttribute('jit',a(j,1))};
 const ticker=(o,g)=>{let v=-1;o.tick=()=>{if(v!==r.rev){v=r.rev;for(const n of['th','sp','n1','n2'])g.attributes[n].needsUpdate=true}};return o};

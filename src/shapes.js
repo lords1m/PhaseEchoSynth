@@ -26,4 +26,13 @@ export const MNAME={point:'Point',...Object.fromEntries(Object.entries(P).map(([
 // one period from a sound file: loudest part, pitch from the autocorrelation, average of some periods
 export function period(x,sr){const n=4096;if(x.length<n)throw Error('This sound is too short.');let at=0,mx=-1;for(let i=0;i+n<=x.length;i+=1024){let e=0;for(let k=0;k<n;k+=4)e+=x[i+k]**2;if(e>mx){mx=e;at=i}}if(mx<1e-6)throw Error('This sound is silent.');
   const lo=Math.floor(sr/1000),hi=Math.min(n>>1,Math.floor(sr/45)),A=new Float32Array(hi+2);let e0=0;for(let i=0;i<n/2;i++)e0+=x[at+i]**2;for(let l=lo;l<=hi;l++){let s=0,e=0;for(let i=0;i<n/2;i++){s+=x[at+i]*x[at+i+l];e+=x[at+i+l]**2}A[l]=s/Math.sqrt(e0*e+1e-12)}let mxa=0;for(let l=lo;l<=hi;l++)mxa=Math.max(mxa,A[l]);let L=lo;for(let l=lo+1;l<hi;l++)if(A[l]>=.92*mxa&&A[l]>=A[l-1]&&A[l]>=A[l+1]){L=l;break}
-  const y=A[L-1],z=A[L],w=A[L+1],d=y-2*z+w,T=L+(d?.5*(y-w)/d:0),c=Math.max(1,Math.min(6,Math.floor(n/2/T))),o=new Float32Array(MT);for(let i=0;i<MT;i++){let v=0;for(let k=0;k<c;k++){const p=at+(k+i/MT)*T,q=p|0,u=p-q;v+=x[q]*(1-u)+x[q+1]*u}o[(MT-i)%MT]=v/c}return o}
+  const y=A[L-1],z=A[L],w=A[L+1],d=y-2*z+w,T=L+(d?.5*(y-w)/d:0),c=Math.max(1,Math.min(6,Math.floor(n/2/T))),o=new Float32Array(MT);for(let i=0;i<MT;i++){let v=0;for(let k=0;k<c;k++){const p=at+(k+i/MT)*T,q=p|0,u=p-q;v+=x[q]*(1-u)+x[q+1]*u}o[i]=v/c}return o}
+
+// Partials: frequency of partial h as a multiple of the pitch. 0 % = harmonic (1, 2, 3 …), 100 % = the body. Between them, each partial glides on a logarithmic scale.
+const list=f=>Float64Array.from({length:HM+1},(_,h)=>h?f(h):0),plate=(()=>{const a=[],q=1.4**2;for(let m=1;m<40;m++)for(let n=1;n<40;n++)a.push((m*m+n*n*q)/(1+q));return a.sort((x,y)=>x-y)})(); // supported plate, sides 1.4 : 1
+const DRUM='1000 1593 2136 2295 2653 2917 3155 3500 3598 3647 4059 4132 4230 4601 4610 4832 4903 5084 5131 5412 5540 5553 5651 5977 6019 6153 6163 6209 6483 6529 6669 6746 6849 6944 7071 7169 7325 7402 7468 7515 7605 7665 7859 7893 8071 8131 8157 8157 8314 8450 8645 8652 8660 8768 8781 8820 8999 9130 9168 9220 9239 9391 9464 9541 9612 9671 9679 9808 9988 10077 10092 10092 10121 10127 10186 10369 10569 10569 10575 10608'.split(' ').map(v=>v/1000); // zeros of the Bessel functions
+const BELL=[.5,1,1.2,1.5,2,2.5,2.67,3,4,5.33,6.7,8.2]; // hum, prime, tierce, quint, nominal … typical tuned church bell
+const BAR=[4.73004,7.8532,10.99561,14.13717];
+const BODY={string:['Stiff string',list(h=>h*Math.sqrt((1+.002*h*h)/1.002))],bar:['Metal bar',list(h=>((BAR[h-1]||(h+.5)*Math.PI)/BAR[0])**2)],plate:['Metal plate',list(h=>plate[h-1])],drum:['Drumhead',list(h=>DRUM[h-1])],bell:['Bell',list(h=>BELL[h-1]||8.2*((h-3)/9)**1.4)]};
+export const BNAME=Object.fromEntries(Object.entries(BODY).map(([k,v])=>[k,v[0]]));
+export const ratios=(kind,a)=>a?list(h=>h**(1-a)*BODY[kind][1][h]**a):null;
