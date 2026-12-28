@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PhaseEchoSynth: How the synthesizer works</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- build.mjs: a block "if NAME … end" is in the page only when the files in src/ contain that name ("if no NAME": only when they do not). -->
+<style>/*FONTS*/
+:root{--band:#11211a;--bandink:#edf0e6;--ground:#eef2f0;--ink:#14231c;--soft:#46574e;--line:#b4c2bb;--fast:#0f62a8;--slow:#b8560f}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.6 Archivo,system-ui,sans-serif;overflow-wrap:break-word}
+[hidden]{display:none!important}
+a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--fast);outline-offset:3px}
+.band{background:var(--band);color:var(--bandink)}.band :focus-visible{outline-color:var(--bandink)}
+.wrap{max-width:1040px;margin:auto;padding-inline:max(16px,4vw)}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding-block:8px}
+.top a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.lang{display:flex;gap:4px;margin-inline:0 -14px}.lang a{padding:0 14px;text-decoration:none;border-radius:99px}
+.lang a[aria-current]{background:var(--bandink);color:var(--band)}
+@media (max-width:479px){.top{font-size:15px;gap:0 4px}.lang{gap:0;margin-inline:0 -10px}.lang a{padding:0 10px}}
+h1,h2,h3{font-family:Jost,system-ui,sans-serif;font-weight:600;line-height:1.15;text-wrap:balance}
+h1{margin:0;font-size:clamp(36px,7vw,64px);letter-spacing:-.015em;max-width:13em}
+h2{margin:0 0 .6em;font-size:clamp(27px,4vw,34px)}h3{margin:0 0 .3em;font-size:21px}
+p{margin:0 0 1em;max-width:29em}@media (min-width:700px){body{font-size:18px}}
+.lead{padding-block:clamp(24px,6vw,64px) clamp(32px,6vw,64px)}
+.lead h2{margin:1.3em 0 .4em;font-size:21px}.lead p{margin:0;font-size:20px;max-width:28em}
+nav.toc ol{list-style:none;margin:0;padding:0}nav.toc a{display:flex;align-items:center;min-height:44px;line-height:1.25;text-decoration:none}nav.toc a:hover{text-decoration:underline}
+nav.toc{padding-block:20px 0}@media (max-width:899px){nav.toc ol{columns:2;column-gap:20px}nav.toc li{break-inside:avoid}}
+section{padding-block:clamp(36px,5vw,56px) 0;scroll-margin-top:0}
+main{padding-bottom:80px}
+@media (min-width:900px){.lead,.cols{display:grid;grid-template-columns:190px minmax(0,1fr);column-gap:56px}.lead>*{grid-column:2}nav.toc{position:sticky;top:0;align-self:start;padding-block:48px}}
+/* diagrams */
+.key{display:flex;flex-wrap:wrap;gap:4px 22px;list-style:none;margin:0 0 20px;padding:0;font-size:16px}.key li{display:flex;align-items:center;gap:8px}.key svg{flex:none}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:clamp(104px,24vw,176px) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:center;padding-block:14px}
+.steps>li+li{border-top:1px solid var(--line)}.steps svg{display:block;width:100%;height:auto}.steps h3::before{content:counter(s) ". "}.steps p{margin:0}
+.d{stroke-width:7.5;stroke-linecap:round}.n{stroke:#7d8e85}.b1{stroke:#5f97c6}.b2{stroke:var(--fast)}.o1{stroke:#d69361}.o2{stroke:var(--slow)}
+.r{fill:none;stroke:var(--line);stroke-width:1.5}.p{fill:var(--ink)}.w,.a,.t{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.w,.t{stroke:var(--ink)}
+figure{margin:28px 0}figcaption{margin-top:12px;font-size:16px;color:var(--soft);max-width:30em}
+.time{display:block;width:100%;height:252px;overflow:visible;font:600 16px Archivo,system-ui,sans-serif}.time text{fill:var(--ink)}.time .k{font-weight:400}.time line{stroke:var(--ink);stroke-width:1.5}.time .kick{stroke-width:3}.e{fill:var(--fast)}
+/* tables */
+table{border-collapse:collapse;width:100%;margin:0 0 1em}th,td{text-align:left;vertical-align:top;padding:12px 20px 12px 0;border-top:1px solid var(--line)}
+thead th{border:0;padding-block:0 8px;color:var(--soft);font-weight:600}tbody th{font-weight:600}tbody th span{display:block;font-weight:400;color:var(--soft)}
+.ctl,.sym{table-layout:fixed}.ctl th:first-child{width:9.5em}.ctl td{line-height:1.5}
+.sym tbody th{font-weight:400}.sym th:first-child{width:5.5em}.sym th:last-child{width:7.5em}
+@media (max-width:699px){.ctl thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.ctl,.ctl tbody,.ctl tr,.ctl th,.ctl td{display:block;width:auto}.ctl tr{padding-block:14px;border-top:1px solid var(--line)}.ctl th,.ctl td{border:0;padding:0}.ctl th:first-child{width:auto}.ctl tbody th span{display:inline-block;margin-left:10px;white-space:nowrap}.ctl td::before{content:attr(data-h);display:block;margin-top:8px;font-size:15px;font-weight:600;color:var(--soft)}
+ .sym th:first-child{width:4.7em}.sym th:last-child{width:4.9em}.sym th,.sym td{padding-right:12px}.sym tr>:last-child{padding-right:0}}
+/* formulas: the fonts of the project have no Greek letters, the serif font of each system has them */
+math,var{font-family:"Times New Roman",Times,"Noto Serif",serif;font-size:1.12em}var{line-height:1}mi{text-transform:none;font-style:italic}mi.u{font-style:normal}
+.f{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin:0 0 1.2em;padding:12px 0 12px 16px;border-left:3px solid var(--fast)}.f math{font-size:1.25em}.f math.n{margin-left:1.4em}@media (max-width:479px){.f.two{flex-direction:column;align-items:flex-start}.f math.n{margin:0}}
+.try{margin:0 0 1.6em;padding-left:1.5em;max-width:30em}.try li{padding-left:.3em;margin-bottom:.4em}
+dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
+</style></head><body>
+<!-- Calculated drawings. Rings: the formulas of the page. Loudness: src/engine.js, kicks k = 1 (1.5 Hz) and, after 1 s, k = 2 (0.6 Hz), all other controls at their start values. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="s1" viewBox="0 0 200 200"><circle class="r" cx="100" cy="100" r="80"/><path class="p" d="M89 2h22v9h-22z"/><path class="d n" d="M100 20h0M111.4 20.8h0M122.5 23.2h0M133.2 27.2h0M143.3 32.7h0M152.4 39.5h0M160.5 47.6h0M167.3 56.7h0M172.8 66.8h0M176.8 77.5h0M179.2 88.6h0M180 100h0M179.2 111.4h0M176.8 122.5h0M172.8 133.2h0M167.3 143.3h0M160.5 152.4h0M152.4 160.5h0M143.3 167.3h0M133.2 172.8h0M122.5 176.8h0M111.4 179.2h0M100 180h0M88.6 179.2h0M77.5 176.8h0M66.8 172.8h0M56.7 167.3h0M47.6 160.5h0M39.5 152.4h0M32.7 143.3h0M27.2 133.2h0M23.2 122.5h0M20.8 111.4h0M20 100h0M20.8 88.6h0M23.2 77.5h0M27.2 66.8h0M32.7 56.7h0M39.5 47.6h0M47.6 39.5h0M56.7 32.7h0M66.8 27.2h0M77.5 23.2h0M88.6 20.8h0"/><path class="w" d="M58 100H142"/></symbol>
+<symbol id="s2" viewBox="0 0 200 200"><circle class="r" cx="100" cy="100" r="80"/><path class="p" d="M89 2h22v9h-22z"/><path class="d n" d="M38.7 48.6h0M46.7 40.4h0M55.7 33.4h0M179.4 110.1h0M173.3 132.1h0M168 142.2h0M144.3 166.6h0M32 57.8h0"/><path class="d o1" d="M153.3 159.6h0M134.4 172.2h0M123.8 176.4h0M67.9 173.3h0M20.6 89.9h0M22.9 78.7h0M26.7 67.9h0"/><path class="d b1" d="M76.2 23.6h0M98.7 20h0M179 87.4h0M161.3 151.4h0"/><path class="d o2" d="M112.6 179h0M101.3 180h0M89.9 179.4h0M78.7 177.1h0M57.8 168h0M48.6 161.3h0M40.4 153.3h0M33.4 144.3h0M27.8 134.4h0M23.6 123.8h0M21 112.6h0M20 101.3h0"/><path class="d b2" d="M65.6 27.8h0M87.4 21h0M110.1 20.6h0M121.3 22.9h0M132.1 26.7h0M142.2 32h0M151.4 38.7h0M159.6 46.7h0M166.6 55.7h0M172.2 65.6h0M176.4 76.2h0M180 98.7h0M177.1 121.3h0"/><path class="a b2" d="M86.6 38.4A63 63 0 0 1 102.5 37.1M96.7 32.8L102.5 37.1L96.4 40.8M116.3 39.2A63 63 0 0 1 136.1 48.4M133.5 41.7L136.1 48.4L128.9 48.2M144.6 55.5A63 63 0 0 1 157.1 73.3M158.2 66.2L157.1 73.3L150.9 69.6M161.6 86.6A63 63 0 0 1 162.9 102.5M167.2 96.7L162.9 102.5L159.2 96.4"/><path class="a o2" d="M97.5 162.9A63 63 0 0 0 113.4 161.6M106.7 158.9L113.4 161.6L108.4 166.7M63.9 151.6A63 63 0 0 0 83.7 160.8M78.9 155.4L83.7 160.8L76.8 163.1M42.9 126.7A63 63 0 0 0 55.4 144.5M54 137.4L55.4 144.5L48.4 143.1M37.1 97.5A63 63 0 0 0 38.4 113.4M41.1 106.7L38.4 113.4L33.3 108.4"/><path class="w" d="M58 100H142"/></symbol>
+<symbol id="s3" viewBox="0 0 200 200"><circle class="r" cx="100" cy="100" r="80"/><path class="p" d="M89 2h22v9h-22z"/><path class="d n" d="M37 50.8h0M56.9 32.6h0M49.5 37.9h0M179.4 109.5h0M168.4 141.5h0M163.2 149.1h0M145.9 165.5h0M30.7 60h0"/><path class="d o1" d="M169.3 140h0M161.6 151.1h0M151.2 161.5h0M102.8 180h0M20.3 107.1h0M20.7 110.3h0M21.8 82.9h0"/><path class="d b1" d="M96.1 20.1h0M134.7 27.9h0M177.3 120.5h0M149.4 162.9h0"/><path class="d o2" d="M156.4 156.7h0M143.2 167.3h0M135.2 171.8h0M134 172.4h0M130.4 174h0M94.9 179.8h0M94.2 179.8h0M76.2 176.4h0M61.1 169.9h0M58.7 168.5h0M37.3 149.7h0M44.9 158h0"/><path class="d b2" d="M108.3 20.4h0M130.8 26.2h0M152.9 39.9h0M169.3 60h0M169.2 59.9h0M179.6 108.1h0M174.9 71.9h0M179.2 111.1h0M179.6 107.6h0M178.3 116.4h0M171.8 135.3h0M166.6 144.3h0M156.8 156.4h0"/><path class="w" d="M58 106.2L59 105.7L60 105L61 104L62 102.5L63 99.9L64 95.4L65 88.8L66 83.3L67 84L68 90.2L69 96.5L70 100.6L71 102.9L72 104.2L73 105.2L74 105.8L75 106.3L76 106.7L77 107L78 107.2L79 107.4L80 107.5L81 107.6L82 107.7L83 107.7L84 107.7L85 107.6L86 107.6L87 107.5L88 107.3L89 107.1L90 106.8L91 106.5L92 106L93 105.5L94 104.6L95 103.5L96 101.6L97 98.4L98 92.9L99 86.1L100 82.7L101 86.1L102 92.9L103 98.4L104 101.6L105 103.5L106 104.6L107 105.5L108 106L109 106.5L110 106.8L111 107.1L112 107.3L113 107.5L114 107.6L115 107.6L116 107.7L117 107.7L118 107.7L119 107.6L120 107.5L121 107.4L122 107.2L123 107L124 106.7L125 106.3L126 105.8L127 105.2L128 104.2L129 102.9L130 100.6L131 96.5L132 90.2L133 84L134 83.3L135 88.8L136 95.4L137 99.9L138 102.5L139 104L140 105L141 105.7L142 106.2"/></symbol>
+<symbol id="s4" viewBox="0 0 200 200"><circle class="r" cx="100" cy="100" r="80"/><path class="p" d="M89 2h22v9h-22z"/><path class="d n" d="M104.3 179.9h0M69.7 174h0M88.9 179.2h0M56 33.2h0M93.5 20.3h0M101.5 20h0M119.7 22.5h0M115.3 178.5h0"/><path class="d o1" d="M73.1 24.7h0M81.2 22.2h0M97.5 20h0M145.1 34h0M162.8 149.6h0M169 140.5h0M144.4 166.5h0"/><path class="d b1" d="M34.5 145.9h0M20 100.2h0M82.9 21.9h0M125 24h0"/><path class="d o2" d="M80.7 22.4h0M100.5 20h0M108.5 20.5h0M104.5 20.1h0M98.4 20h0M145 33.8h0M140.8 31.2h0M158 44.9h0M169.4 60.2h0M168.5 58.6h0M179.8 94.4h0M174.8 71.6h0"/><path class="d b2" d="M23.6 123.8h0M20 100.6h0M24.6 73.3h0M42.2 44.7h0M38 49.4h0M99.9 20h0M43.6 43.2h0M92.3 20.4h0M81 22.3h0M88.4 20.8h0M112.9 21.1h0M116.7 21.8h0M128 25.1h0"/><path class="t" d="M132.2 11.7A94 94 0 0 1 191.7 79.4M195.6 69.3L191.7 79.4L183.9 71.9"/><path class="w" d="M58 107.9L59 107.6L60 107.1L61 106.4L62 105L63 101.4L64 93.2L65 80.5L66 70.3L67 71.6L68 83.1L69 95.3L70 102.4L71 105.4L72 106.6L73 107.2L74 107.6L75 107.9L76 108.2L77 108.4L78 108.5L79 108.7L80 108.7L81 108.8L82 108.8L83 108.9L84 108.9L85 108.8L86 108.8L87 108.7L88 108.6L89 108.5L90 108.3L91 108.1L92 107.8L93 107.4L94 106.9L95 106L96 103.9L97 98.8L98 88.4L99 75.5L100 69.2L101 75.5L102 88.4L103 98.8L104 103.9L105 106L106 106.9L107 107.4L108 107.8L109 108.1L110 108.3L111 108.5L112 108.6L113 108.7L114 108.8L115 108.8L116 108.9L117 108.9L118 108.8L119 108.8L120 108.7L121 108.7L122 108.5L123 108.4L124 108.2L125 107.9L126 107.6L127 107.2L128 106.6L129 105.4L130 102.4L131 95.3L132 83.1L133 71.6L134 70.3L135 80.5L136 93.2L137 101.4L138 105L139 106.4L140 107.1L141 107.6L142 107.9"/></symbol>
+<symbol id="s5" viewBox="0 0 200 200"><circle class="r" cx="100" cy="100" r="80"/><path class="p" d="M89 2h22v9h-22z"/><path class="d n" d="M28.5 64.1h0M126.7 24.6h0M24.8 72.8h0M179.8 106.2h0M121.3 177.1h0M124.5 176.1h0M154.5 158.6h0M24.6 73.3h0"/><path class="d o1" d="M123.7 23.6h0M84.3 21.6h0M117.4 21.9h0M143.4 32.8h0M79.6 177.4h0M158.5 154.5h0M50.6 162.9h0"/><path class="d b1" d="M178.6 85.2h0M105 179.8h0M30.3 139.3h0M61.1 169.9h0"/><path class="d o2" d="M26.1 69.5h0M56.6 32.8h0M53.8 34.7h0M22.6 79.6h0M58.8 168.6h0M69.4 26.1h0M27.2 66.8h0M67.6 26.9h0M111.5 20.8h0M66.1 27.5h0M172.8 66.8h0M54.6 34.2h0"/><path class="d b2" d="M94.6 179.8h0M69.3 173.9h0M34.9 146.5h0M40.9 46.1h0M20.3 106.4h0M179.1 111.8h0M33.3 144.2h0M127.4 24.8h0M45.3 41.7h0M41.5 45.4h0M103.1 20.1h0M47.9 39.3h0M31.6 58.6h0"/><path class="w" d="M58 103.5L59 104.2L60 104.8L61 105.3L62 105.7L63 106L64 106.2L65 106.4L66 106.4L67 106.4L68 106.3L69 106.2L70 105.9L71 105.6L72 105.2L73 104.6L74 104L75 103.3L76 102.6L77 101.8L78 101L79 100.3L80 99.6L81 99.1L82 98.8L83 98.6L84 98.7L85 98.9L86 99.4L87 100L88 100.7L89 101.5L90 102.3L91 103L92 103.8L93 104.4L94 105L95 105.4L96 105.8L97 106.1L98 106.3L99 106.4L100 106.4L101 106.4L102 106.3L103 106.1L104 105.8L105 105.4L106 105L107 104.4L108 103.8L109 103L110 102.3L111 101.5L112 100.7L113 100L114 99.4L115 98.9L116 98.7L117 98.6L118 98.8L119 99.1L120 99.6L121 100.3L122 101L123 101.8L124 102.6L125 103.3L126 104L127 104.6L128 105.2L129 105.6L130 105.9L131 106.2L132 106.3L133 106.4L134 106.4L135 106.4L136 106.2L137 106L138 105.7L139 105.3L140 104.8L141 104.2L142 103.5"/></symbol>
+<symbol id="ec" viewBox="0 0 1000 100" preserveAspectRatio="none"><path class="e" d="M0 100L0 100L5 100L10 100L15 100L20 100L25 100L30 100L35 98.7L40 93.4L45 84.8L50 74.4L55 63.1L60 51L65 38.7L70 26.9L75 16.8L80 9.5L85 5L90 3L95 3.5L100 5.5L105 8.6L110 12.7L115 17.3L120 22.2L125 27.4L130 32.8L135 38.3L140 43.9L145 49.7L150 55.5L155 61.4L160 67.2L165 72.8L170 78.2L175 83.3L180 88L185 92.3L190 95.9L195 98L200 96.7L205 94.6L210 92.8L215 91.4L220 90.3L225 89.7L230 89.3L235 89.3L240 89.5L245 89.9L250 90.5L255 91.2L260 91.9L265 92.8L270 93.6L275 94.4L280 95.3L285 96L290 96.8L295 97.4L300 98L305 98.6L310 99L315 99.4L320 99.7L325 99.9L330 99.8L335 99.6L340 99.5L345 99.5L350 99.4L355 99.4L360 99.4L365 99.5L370 99.5L375 99.5L380 99.6L385 99.6L390 99.7L395 99.7L400 99.8L405 99.8L410 99.8L415 99.9L420 99.4L425 97.2L430 94.1L435 91.1L440 89L445 88L450 88.2L455 89.5L460 91.7L465 94.4L470 96.8L475 96.6L480 93.8L485 90.8L490 89.1L495 89.4L500 90L505 88.2L510 84.9L515 82.7L520 81.7L525 80.1L530 77.6L535 76.9L540 79.9L545 86.5L550 92.9L555 88.9L560 78.6L565 69.3L570 64.7L575 64.9L580 67.7L585 71.2L590 75L595 79.3L600 83.5L605 86.2L610 87.9L615 88.9L620 88.2L625 85.3L630 81.8L635 79L640 78.2L645 79.7L650 83.3L655 87.9L660 92.2L665 93L670 90.2L675 86.7L680 84.1L685 81.9L690 79.7L695 77L700 73.8L705 70.5L710 67.2L715 64L720 60.8L725 57.8L730 55L735 52.5L740 50.4L745 48.8L750 48L755 48.1L760 49.4L765 51.9L770 55.7L775 60.5L780 66L785 71.9L790 78L795 84.1L800 89.9L805 95.1L810 95.4L815 90.4L820 84.7L825 79L830 73.4L835 68.3L840 63.7L845 59.9L850 57L855 54.9L860 53.6L865 53.1L870 53.3L875 54.2L880 55.6L885 57.4L890 59.6L895 62.1L900 65L905 68L910 71.1L915 74.4L920 77.7L925 80.9L930 84.1L935 87L940 89.8L945 92.4L950 94.7L955 96.7L960 98.4L965 99.1L970 98.4L975 97.5L980 96.8L985 96.3L990 95.9L995 95.8L1000 95.7V100z"/></symbol>
+</svg>
+<header class="band"><div class="wrap top">
+<a id="back" href="index.html"><span data-l="de" lang="de">Zurück zum Synthesizer</span><span data-l="en" lang="en">Back to the synthesizer</span></a>
+<nav class="lang" aria-label="Sprache / Language"><a href="#de" lang="de" hreflang="de">Deutsch</a><a href="#en" lang="en" hreflang="en">English</a></nav>
+</div></header>
+
+<main data-l="de" lang="de">
+<div class="band"><div class="wrap lead">
+<h1>So funktioniert der Synthesizer</h1>
+<h2>Kurz gesagt</h2>
+<p>Der Synthesizer erzeugt den Klang selbst. Er spielt keine Aufnahme ab, und er nutzt keinen normalen Oszillator. Viele gedachte Teilchen laufen auf einem Ring. Ein Abnehmer liest ihre Dichte. Die Dichte sagt, wie viele Teilchen an einem Ort des Rings sind.</p>
+</div></div>
+<div class="wrap cols">
+<nav class="toc" aria-label="Inhalt"><ol>
+<li><a href="#de-steps">5 Schritte</a></li><li><a href="#de-echo">Echo</a></li><li><a href="#de-controls">Regler</a></li><li><a href="#de-shapes">Formen</a></li><li><a href="#de-picture">Bild</a></li><li><a href="#de-math">Physik und Mathematik</a></li><li><a href="#de-try">Ausprobieren</a></li><li><a href="#de-limits">Grenzen</a></li>
+</ol></nav>
+<div>
+
+<section id="de-steps">
+<h2>Der Vorgang in 5 Schritten</h2>
+<p>Die Bilder zeigen den Ring von oben. Die Linie in der Mitte zeigt den Ton am Abnehmer. Die Pfeile zeigen Bewegungen.</p>
+<ul class="key">
+<li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0f62a8"/></svg>schnelles Teilchen</li>
+<li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#b8560f"/></svg>langsames Teilchen</li>
+<li><svg width="22" height="16" aria-hidden="true"><path d="M0 4h22v9H0z" fill="#14231c"/></svg>Abnehmer</li>
+</ul>
+<ol class="steps">
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring mit gleichmäßig verteilten Teilchen, kein Ton"><use href="#s1"/></svg><div><h3>Gleichmäßige Verteilung</h3><p>Die Teilchen sind gleichmäßig auf dem Ring verteilt. Die Dichte ist überall gleich. Man hört nichts.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring nach dem Stoß, Pfeile zeigen schnelle und langsame Teilchen"><use href="#s2"/></svg><div><h3>Stoß</h3><p>Ein Pad oder ein Step löst einen Stoß aus. Der Stoß ändert die Geschwindigkeit jedes Teilchens. Die Änderung hängt vom Ort des Teilchens ab. Einige Teilchen werden schneller, andere Teilchen werden langsamer.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring mit einer dichten Stelle"><use href="#s3"/></svg><div><h3>Drift</h3><p>Schnelle Teilchen holen langsame Teilchen ein. Diese Bewegung heißt Drift. Die Drift erzeugt dichte Stellen.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Der Ring dreht sich, die dichte Stelle ist am Abnehmer"><use href="#s4"/></svg><div><h3>Ton</h3><p>Der Ring dreht sich mit der Tonhöhe. Bei 220 Hz dreht er sich 220-mal pro Sekunde. Die dichten Stellen laufen am Abnehmer vorbei. Der Abnehmer macht aus den Änderungen der Dichte den Ton.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Schnelle und langsame Teilchen sind auf dem ganzen Ring gemischt, der Ton ist leise"><use href="#s5"/></svg><div><h3>Ausklingen</h3><p>Die Drift geht weiter. Die Teilchen laufen auseinander, und die dichten Stellen verschwinden. Der Ton wird leise.</p></div></li>
+</ol>
+</section>
+
+<section id="de-echo">
+<h2>Das Echo</h2>
+<p>Nach dem Stoß hängen Ort und Geschwindigkeit der Teilchen zusammen. Dieser Zusammenhang ist die Ordnung. Nach dem Ausklingen ist die Ordnung nicht weg. Sie steckt in den Geschwindigkeiten der Teilchen. Ein zweiter Stoß kann sie zurückholen. Dann entstehen neue dichte Stellen, und man hört ein Echo.</p>
+<p>Die Zahl <var>k</var> ist die Nummer des Pads. Ein Stoß mit <var>k</var> = 2 erzeugt zwei dichte Stellen auf dem Ring. Beispiel: Der erste Stoß hat <var>k</var> = 1. Nach der Zeit <var>T</var> folgt ein Stoß mit <var>k</var> = 2. Das Echo kommt um die Zeit <var>T</var> nach dem zweiten Stoß.</p>
+<figure>
+<svg class="time" role="img" aria-label="Zeitachse: Stoß 1, nach der Zeit T Stoß 2, nach der Zeit T das Echo">
+<svg x="0" y="82" width="100%" height="118" viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#ec"/></svg>
+<line x1="0" x2="100%" y1="200" y2="200"/><line class="kick" x1="3.8%" x2="3.8%" y1="50" y2="200"/><line class="kick" x1="42.3%" x2="42.3%" y1="50" y2="200"/>
+<text x="3%" y="16">Stoß 1</text><text class="k" x="3%" y="38">k = 1</text><text x="41.5%" y="16">Stoß 2</text><text class="k" x="41.5%" y="38">k = 2</text><text x="80.8%" y="38" text-anchor="middle">Echo</text>
+<line x1="3.8%" x2="80.8%" y1="222" y2="222"/><line x1="3.8%" x2="3.8%" y1="215" y2="229"/><line x1="42.3%" x2="42.3%" y1="215" y2="229"/><line x1="80.8%" x2="80.8%" y1="215" y2="229"/>
+<text x="23%" y="246" text-anchor="middle">T</text><text x="61.5%" y="246" text-anchor="middle">T</text><text class="k" x="100%" y="246" text-anchor="end">Zeit</text>
+</svg>
+<figcaption>Die Fläche zeigt die Lautstärke. Die Werte kommen aus der Klang-Engine: 1,5 Hz für Stoß 1, 0,6 Hz für Stoß 2 und <var>T</var> = 1 s. Vor dem Echo gibt es schwächere Echos.</figcaption>
+</figure>
+<p>Der zweite Stoß muss schwächer als 2 Hz sein. Ab 2 Hz verteilt der Stoß die Teilchen zuerst wieder gleichmäßig, und die alte Ordnung ist weg. Die Designs <span lang="en">Accelerator</span> und <span lang="en">Pins</span> zeigen die Stärke in Hz auf dem Pad.</p>
+<p>Diffusion ändert die Geschwindigkeiten zufällig. Deshalb schwächt sie das Echo.</p>
+</section>
+
+<section id="de-controls">
+<h2>Regler</h2>
+<p>Ein Klang besteht aus Teiltönen. Ein Teilton ist eine einzelne Schwingung mit eigener Frequenz. Die Tabelle nennt den Vorgang im Ring und die Wirkung auf den Klang.</p>
+<table class="ctl"><thead><tr><th scope="col">Regler</th><th scope="col">Vorgang im Ring</th><th scope="col">Wirkung auf den Klang</th></tr></thead><tbody>
+<tr><th scope="row"><b lang="en">Speed spread</b><span>0,1–4 Hz</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt die Streuung der Geschwindigkeiten.</td><td data-h="Wirkung auf den Klang">Mehr Streuung macht den Ton kürzer.</td></tr>
+<!--if Speed groups--><tr><th scope="row"><b lang="en">Speed groups</b><span>1–5</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt die Anzahl der Teilchengruppen. Jede Gruppe hat eine eigene Geschwindigkeit.</td><td data-h="Wirkung auf den Klang">Mit mehreren Gruppen wird der Ton immer wieder leise und laut.</td></tr><!--end-->
+<!--if Group spacing--><tr><th scope="row"><b lang="en">Group spacing</b><span>0–16 Hz</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt den Abstand zwischen den Geschwindigkeiten der Gruppen. Die Ordnung kehrt nach 1/Abstand Sekunden zurück.</td><td data-h="Wirkung auf den Klang">Bei einem Abstand von 2 Hz kehrt der Ton nach 0,5 s zurück. Das gilt für <b lang="en">Drift rate</b> 1.</td></tr><!--end-->
+<tr><th scope="row"><b lang="en">Diffusion</b><span>0–4</span></th><td data-h="Vorgang im Ring">Der Regler ändert die Geschwindigkeiten zufällig. Er löscht die Ordnung.</td><td data-h="Wirkung auf den Klang">Mehr Diffusion macht den Ton kürzer und das Echo schwächer.</td></tr>
+<tr><th scope="row"><b lang="en">Drift rate</b><span>−1 bis 2</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt das Tempo der Drift. Bei einem negativen Wert läuft die Drift rückwärts.</td><td data-h="Wirkung auf den Klang">Ein höheres Tempo macht den Ton kürzer.</td></tr>
+<tr><th scope="row"><b lang="en">Hold strength</b><span>0–100 %</span></th><td data-h="Vorgang im Ring">Der Regler bremst die Drift, solange du ein Pad hältst. In einer Melodie bremst er sie für die Dauer jeder Note.</td><td data-h="Wirkung auf den Klang">Der Ton bleibt länger.</td></tr>
+<!--if Partial shift--><tr><th scope="row"><b lang="en">Partial shift</b><span>0–100 %</span></th><td data-h="Vorgang im Ring">Jede Welle der Dichte dreht sich mit eigenem Tempo.</td><td data-h="Wirkung auf den Klang">Der Regler verschiebt die Teiltöne von der harmonischen Reihe zu den Teiltönen eines Körpers.</td></tr><!--end-->
+<tr><th scope="row"><b lang="en">Pickup width</b><span>0,2–12°</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt die Breite des Abnehmers.</td><td data-h="Wirkung auf den Klang">Ein breiter Abnehmer liest weniger hohe Teiltöne.</td></tr>
+<tr><th scope="row"><b lang="en">Output level</b><span>0–100 %</span></th><td data-h="Vorgang im Ring">Der Regler ändert nichts im Ring.</td><td data-h="Wirkung auf den Klang">Der Regler bestimmt die Lautstärke.</td></tr>
+</tbody></table>
+</section>
+
+<section id="de-shapes">
+<h2>Formen</h2>
+<h3 lang="en">Kick shape</h3>
+<p>Diese Form bestimmt, wie der Stoß die Geschwindigkeit an jedem Ort ändert. Die Liste enthält <b lang="en">Sine</b>, <b lang="en">Sawtooth</b>, <b lang="en">Square</b>, <b lang="en">Pulse</b> und <b lang="en">Double wave</b>. Du kannst die Form auch zeichnen.</p>
+<h3 lang="en">Pickup shape</h3>
+<p>Diese Form bestimmt, wo der Abnehmer die Dichte liest. <b lang="en">Point</b> liest einen Ort, <b lang="en">Two heads</b> liest zwei Orte. <b lang="en">Half ring</b> liest eine Hälfte des Rings. <b lang="en">Organ</b> liest die Teiltöne 1, 2, 3, 4, 6 und 8. Du kannst die Form auch zeichnen.</p>
+<p><b lang="en">Voice A</b>, <b lang="en">Voice O</b> und <b lang="en">Voice I</b> erzeugen den Klang von Vokalen. Diese drei Formen stimmen nur nahe A3.</p>
+<p>Mit <b lang="en">From a sound file…</b> öffnest du eine Klangdatei. Das Programm nutzt eine Periode aus dem lautesten Teil der Datei als Form.</p>
+<!--if Stiff string--><h3 lang="en">Partials</h3>
+<p>In der harmonischen Reihe hat Teilton 2 die doppelte Frequenz von Teilton 1, Teilton 3 hat die dreifache Frequenz. Die Teiltöne eines Körpers haben andere Frequenzen. Die Liste enthält <b lang="en">Stiff string</b>, <b lang="en">Metal bar</b>, <b lang="en">Metal plate</b>, <b lang="en">Drumhead</b> und <b lang="en">Bell</b>. Für <b lang="en">Bell</b> nutzt das Programm typische Werte. Oberhalb von Teilton 12 sind diese Werte geschätzt.</p><!--end-->
+</section>
+
+<section id="de-picture">
+<h2>Was das Bild zeigt</h2>
+<p>Jedes Design zeigt die Teilchen auf andere Art.</p>
+<dl>
+<dt lang="en">Glass</dt><dd>Die Teilchen sind Perlen, und die Höhe des Perlenbands zeigt <b lang="en">Speed spread</b>.</dd>
+<dt lang="en">Accelerator</dt><dd>Die Teilchen sind ein Strahl mit schnellen Teilchen in Blau und langsamen Teilchen in Orange.</dd>
+<dt lang="en">Orbit</dt><dd>Die Teilchen sind ein Ring aus Eis, und die Größe des Monds zeigt <b lang="en">Pickup width</b>.</dd>
+<dt lang="en">Pins</dt><dd>Die Teilchen heben Stifte an, und <b lang="en">Diffusion</b> macht die Messingstifte gleich hoch.</dd>
+</dl>
+</section>
+
+<section id="de-math">
+<h2>Physik und Mathematik</h2>
+<p>Dieser Abschnitt enthält die Formeln. Die anderen Abschnitte sind ohne ihn verständlich.</p>
+<h3>Stoß</h3>
+<p>Der Stoß ändert die Geschwindigkeit <var>p</var> eines Teilchens am Ort <var>θ</var>.</p>
+<div class="f two"><math><mrow><mi>p</mi><mo lspace="0" rspace="0">′</mo></mrow><mo>=</mo><mi>p</mi><mo>+</mo><mfrac><mrow><mi>A</mi></mrow><mrow><mi>k</mi></mrow></mfrac><mo>·</mo><mi>w</mi><mo stretchy="false">(</mo><mi>k</mi><mi>θ</mi><mo stretchy="false">)</mo></math><math class="n"><mi>A</mi><mo>=</mo><mn>2</mn><mi>π</mi><mo>·</mo><mtext>Stärke in Hz</mtext></math></div>
+<h3>Drift</h3>
+<p>Die Drift ändert den Ort eines Teilchens.</p>
+<div class="f"><math><mrow><mi>θ</mi><mo lspace="0" rspace="0">′</mo></mrow><mo>=</mo><mi>θ</mi><mo>+</mo><mi>p</mi><mo>·</mo><mi>s</mi></math></div>
+<h3>Zustand</h3>
+<p>Das Programm speichert nicht jedes Teilchen. Es speichert für jeden Teilton <var>h</var> einen Mittelwert über alle Teilchen.</p>
+<div class="f"><math><msub><mi>F</mi><mi>h</mi></msub><mo stretchy="false">(</mo><mi>η</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">⟨</mo><mi class="u">exp</mi><mo stretchy="false">(</mo><mo form="prefix">−</mo><mi>i</mi><mo stretchy="false">(</mo><mi>h</mi><mi>θ</mi><mo>+</mo><mi>η</mi><mi>p</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo stretchy="false">⟩</mo></math></div>
+<h3>Klang</h3>
+<p>Das Programm liest den Zustand bei <var>η</var> = <var>h</var> · <var>s</var> und addiert 80 Teiltöne.</p>
+<div class="f"><!--if Partial shift--><math><mi>y</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munderover displaystyle="true"><mo movablelimits="false" largeop="true">∑</mo><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><mn>80</mn></munderover></math><math><mi class="u">Re</mi><mo stretchy="false">[</mo><msub><mi>G</mi><mi>h</mi></msub><mo>·</mo><msub><mi>F</mi><mi>h</mi></msub><mo stretchy="false">(</mo><mi>h</mi><mo>·</mo><mi>s</mi><mo stretchy="false">)</mo></math><math><mo form="infix">·</mo><mi class="u">exp</mi><mo stretchy="false">(</mo><mo form="prefix">−</mo><mi>i</mi><mo>·</mo><mn>2</mn><mi>π</mi><mo>·</mo><mi>f</mi><mo>·</mo><msub><mi>r</mi><mi>h</mi></msub><mo>·</mo><mi>t</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></math><!--end--><!--if no Partial shift--><math><mi>y</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munderover displaystyle="true"><mo movablelimits="false" largeop="true">∑</mo><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><mn>80</mn></munderover></math><math><mi class="u">Re</mi><mo stretchy="false">[</mo><msub><mi>G</mi><mi>h</mi></msub><mo>·</mo><msub><mi>F</mi><mi>h</mi></msub><mo stretchy="false">(</mo><mi>h</mi><mo>·</mo><mi>s</mi><mo stretchy="false">)</mo></math><math><mo form="infix">·</mo><mi class="u">exp</mi><mo stretchy="false">(</mo><mo form="prefix">−</mo><mi>i</mi><mo>·</mo><mn>2</mn><mi>π</mi><mo>·</mo><mi>f</mi><mo>·</mo><mi>h</mi><mo>·</mo><mi>t</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></math><!--end--></div>
+<h3>Echozeit</h3>
+<p>Der erste Stoß hat die Zahl 1, der zweite Stoß hat die Zahl <var>k</var>. Das Echo kommt um diese Zeit nach dem zweiten Stoß:</p>
+<div class="f"><math><mstyle displaystyle="true"><mfrac><mrow><mi>T</mi></mrow><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></mfrac></mstyle></math></div>
+<p>Die Stoßwirkung ist mit dem Echo in Teilchenbeschleunigern verwandt.</p>
+<h3>Zeichen</h3>
+<table class="sym"><thead><tr><th scope="col">Zeichen</th><th scope="col">Bedeutung</th><th scope="col">Einheit</th></tr></thead><tbody>
+<tr><th scope="row"><math><mi>θ</mi></math></th><td>Ort des Teilchens auf dem Ring, als Winkel</td><td>rad</td></tr>
+<tr><th scope="row"><math><mi>p</mi></math></th><td>Geschwindigkeit des Teilchens gegenüber dem Ring</td><td>rad/s</td></tr>
+<tr><th scope="row"><math><mrow><mi>θ</mi><mo lspace="0" rspace="0">′</mo></mrow></math>, <math><mrow><mi>p</mi><mo lspace="0" rspace="0">′</mo></mrow></math></th><td>Ort und Geschwindigkeit nach dem Vorgang</td><td>rad, rad/s</td></tr>
+<tr><th scope="row"><math><mi>A</mi></math></th><td>Größte Änderung der Geschwindigkeit bei <var>k</var> = 1</td><td>rad/s</td></tr>
+<tr><th scope="row"><math><mi>k</mi></math></th><td>Zahl des Stoßes und Nummer des Pads, 1 bis 8</td><td>keine</td></tr>
+<tr><th scope="row"><math><mi>w</mi></math></th><td>Form des Stoßes (<b lang="en">Kick shape</b>), −1 bis 1</td><td>keine</td></tr>
+<tr><th scope="row"><math><mi>s</mi></math></th><td>Zeit der Drift seit dem letzten Stoß; bei <b lang="en">Drift rate</b> 1 gleich der echten Zeit</td><td>s</td></tr>
+<tr><th scope="row"><math><mi>h</mi></math></th><td>Nummer des Teiltons, 1 bis 80</td><td>keine</td></tr>
+<tr><th scope="row"><math><mi>η</mi></math></th><td>Zeitachse des Zustands</td><td>s</td></tr>
+<tr><th scope="row"><math><msub><mi>F</mi><mi>h</mi></msub></math></th><td>Zustand für Teilton <var>h</var>; der Betrag ist höchstens 1</td><td>keine</td></tr>
+<tr><th scope="row"><math><mo stretchy="false">⟨</mo><mo stretchy="false">⟩</mo></math></th><td>Mittelwert über alle Teilchen</td><td>keine</td></tr>
+<tr><th scope="row"><math><mi>i</mi></math></th><td>imaginäre Einheit</td><td>keine</td></tr>
+<tr><th scope="row"><math><mi>y</mi></math></th><td>Klang vor der Einstellung der Lautstärke</td><td>keine</td></tr>
+<tr><th scope="row"><math><mi>t</mi></math></th><td>Zeit</td><td>s</td></tr>
+<tr><th scope="row"><math><msub><mi>G</mi><mi>h</mi></msub></math></th><td>Form und Breite des Abnehmers für Teilton <var>h</var></td><td>keine</td></tr>
+<tr><th scope="row"><math><mi>f</mi></math></th><td>Tonhöhe</td><td>Hz</td></tr>
+<!--if Partial shift--><tr><th scope="row"><math><msub><mi>r</mi><mi>h</mi></msub></math></th><td>Frequenz von Teilton <var>h</var>, geteilt durch <var>f</var>. Die harmonische Reihe hat <math><msub><mi>r</mi><mi>h</mi></msub><mo>=</mo><mi>h</mi></math>.</td><td>keine</td></tr><!--end-->
+<tr><th scope="row"><math><mi>T</mi></math></th><td>Zeit zwischen den zwei Stößen</td><td>s</td></tr>
+<tr><th scope="row"><math><mo>∑</mo></math>, <math><mi class="u">Re</mi></math>, <math><mi class="u">exp</mi></math></th><td>Summe, Realteil, Exponentialfunktion</td><td>keine</td></tr>
+</tbody></table>
+</section>
+
+<section id="de-try">
+<h2>Ausprobieren</h2>
+<p>Die Liste neben <b lang="en">Start</b> enthält die Muster.</p>
+<h3>Echo mit <span lang="en">Quiet trigger</span></h3>
+<ol class="try"><li>Wähle das Muster <b lang="en">Quiet trigger</b>.</li><li>Drücke <b lang="en">Start</b>, wenn das Muster nicht läuft.</li><li>Achte auf den Ton nach dem zweiten Stoß. Dieser Ton enthält das Echo.</li><li>Stelle <b lang="en">Diffusion</b> auf den höchsten Wert. Das Echo wird schwächer.</li></ol>
+<!--if Split rings--><h3>Gruppen mit <span lang="en">Split rings</span></h3>
+<ol class="try"><li>Wähle das Muster <b lang="en">Split rings</b>.</li><li>Achte auf den Ton nach dem ersten Stoß. Er kehrt immer wieder zurück.</li><li>Stelle <b lang="en">Group spacing</b> auf 1 Hz. Der Ton kehrt später zurück.</li><li>Stelle <b lang="en">Speed groups</b> auf 1. Der Ton klingt ohne Rückkehr aus.</li></ol><!--end-->
+<!--if Bell tower--><h3>Teiltöne mit <span lang="en">Bell tower</span></h3>
+<ol class="try"><li>Wähle das Muster <b lang="en">Bell tower</b>.</li><li>Stelle <b lang="en">Partial shift</b> langsam auf 0 %. Die Teiltöne bilden dann die harmonische Reihe.</li><li>Wähle bei <b lang="en">Partials</b> den Körper <b lang="en">Metal plate</b>. Vergleiche den Klang mit <b lang="en">Bell</b>.</li></ol><!--end-->
+<!--if no Split rings--><h3>Formen mit <span lang="en">Hollow bass</span></h3>
+<ol class="try"><li>Wähle das Muster <b lang="en">Hollow bass</b>.</li><li>Stelle <b lang="en">Kick shape</b> von <b lang="en">Square</b> auf <b lang="en">Sine</b>. Vergleiche den Klang.</li><li>Stelle <b lang="en">Pickup shape</b> von <b lang="en">Two heads</b> auf <b lang="en">Point</b>. Vergleiche den Klang.</li></ol><!--end-->
+<!--if no Bell tower--><h3>Vokale mit <span lang="en">Talking ring</span></h3>
+<ol class="try"><li>Wähle das Muster <b lang="en">Talking ring</b>.</li><li>Drücke 12-mal auf <b>+</b>. Die Tonhöhe ist jetzt A3.</li><li>Stelle <b lang="en">Pickup shape</b> auf <b lang="en">Voice O</b> und danach auf <b lang="en">Voice I</b>. Vergleiche die Vokale.</li></ol><!--end-->
+</section>
+
+<section id="de-limits">
+<h2>Grenzen</h2>
+<p>Das Modell ist eine Rechnung, kein echtes Gerät. Die Teilchen beeinflussen sich nicht gegenseitig.</p>
+</section>
+</div></div>
+</main>
+
+<main data-l="en" lang="en">
+<div class="band"><div class="wrap lead">
+<h1>How the synthesizer works</h1>
+<h2>In short</h2>
+<p>The synthesizer makes the sound itself. It does not play a recording, and it does not use a normal oscillator. Many imaginary particles move on a ring. A pickup reads their density. The density tells you how many particles are at one position on the ring.</p>
+</div></div>
+<div class="wrap cols">
+<nav class="toc" aria-label="Contents"><ol>
+<li><a href="#en-steps">5 steps</a></li><li><a href="#en-echo">Echo</a></li><li><a href="#en-controls">Controls</a></li><li><a href="#en-shapes">Shapes</a></li><li><a href="#en-picture">Picture</a></li><li><a href="#en-math">Physics and mathematics</a></li><li><a href="#en-try">Try it</a></li><li><a href="#en-limits">Limits</a></li>
+</ol></nav>
+<div>
+
+<section id="en-steps">
+<h2>The process in 5 steps</h2>
+<p>The pictures show the ring from above. The line in the center shows the tone at the pickup. The arrows show movements.</p>
+<ul class="key">
+<li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0f62a8"/></svg>fast particle</li>
+<li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#b8560f"/></svg>slow particle</li>
+<li><svg width="22" height="16" aria-hidden="true"><path d="M0 4h22v9H0z" fill="#14231c"/></svg>pickup</li>
+</ul>
+<ol class="steps">
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring with evenly distributed particles, no tone"><use href="#s1"/></svg><div><h3>Even distribution</h3><p>The particles are evenly distributed on the ring. The density is the same at all positions. You hear nothing.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring after the kick, arrows show fast and slow particles"><use href="#s2"/></svg><div><h3>Kick</h3><p>A pad or a step starts a kick. The kick changes the speed of each particle. The change depends on the position of the particle. Some particles become faster, and other particles become slower.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring with one dense area"><use href="#s3"/></svg><div><h3>Drift</h3><p>Fast particles catch up with slow particles. The name of this movement is drift. The drift makes dense areas.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="The ring turns, the dense area is at the pickup"><use href="#s4"/></svg><div><h3>Tone</h3><p>The ring turns at the pitch. At 220 Hz, it turns 220 times each second. The dense areas move past the pickup. The pickup makes the tone from the changes in density.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Fast and slow particles are mixed on the full ring, the tone is quiet"><use href="#s5"/></svg><div><h3>Decay</h3><p>The drift continues. The particles move apart, and the dense areas disappear. The tone becomes quiet.</p></div></li>
+</ol>
+</section>
+
+<section id="en-echo">
+<h2>The echo</h2>
+<p>After the kick, the position and the speed of the particles are related. This relation is the order. After the decay, the order is not gone. It stays in the speeds of the particles. A second kick can bring it back. Then new dense areas occur, and you hear an echo.</p>
+<p>The number <var>k</var> is the number of the pad. A kick with <var>k</var> = 2 makes two dense areas on the ring. Example: The first kick has <var>k</var> = 1. After the time <var>T</var>, a kick with <var>k</var> = 2 follows. The echo comes at about the time <var>T</var> after the second kick.</p>
+<figure>
+<svg class="time" role="img" aria-label="Time axis: kick 1, after the time T kick 2, after the time T the echo">
+<svg x="0" y="82" width="100%" height="118" viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#ec"/></svg>
+<line x1="0" x2="100%" y1="200" y2="200"/><line class="kick" x1="3.8%" x2="3.8%" y1="50" y2="200"/><line class="kick" x1="42.3%" x2="42.3%" y1="50" y2="200"/>
+<text x="3%" y="16">Kick 1</text><text class="k" x="3%" y="38">k = 1</text><text x="41.5%" y="16">Kick 2</text><text class="k" x="41.5%" y="38">k = 2</text><text x="80.8%" y="38" text-anchor="middle">Echo</text>
+<line x1="3.8%" x2="80.8%" y1="222" y2="222"/><line x1="3.8%" x2="3.8%" y1="215" y2="229"/><line x1="42.3%" x2="42.3%" y1="215" y2="229"/><line x1="80.8%" x2="80.8%" y1="215" y2="229"/>
+<text x="23%" y="246" text-anchor="middle">T</text><text x="61.5%" y="246" text-anchor="middle">T</text><text class="k" x="100%" y="246" text-anchor="end">Time</text>
+</svg>
+<figcaption>The area shows the loudness. The values come from the sound engine: 1.5 Hz for kick 1, 0.6 Hz for kick 2, and <var>T</var> = 1 s. Before the echo, there are weaker echoes.</figcaption>
+</figure>
+<p>The second kick must be weaker than 2 Hz. At 2 Hz or more, the kick first distributes the particles evenly again, and the old order is gone. The designs Accelerator and Pins show the strength in Hz on the pad.</p>
+<p>Diffusion changes the speeds at random. Thus, it makes the echo weaker.</p>
+</section>
+
+<section id="en-controls">
+<h2>Controls</h2>
+<p>A sound has many partials. A partial is one vibration with its own frequency. The table gives the process in the ring and the effect on the sound.</p>
+<table class="ctl"><thead><tr><th scope="col">Control</th><th scope="col">Process in the ring</th><th scope="col">Effect on the sound</th></tr></thead><tbody>
+<tr><th scope="row"><b>Speed spread</b><span>0.1–4 Hz</span></th><td data-h="Process in the ring">This control sets the spread of the speeds.</td><td data-h="Effect on the sound">More spread makes the tone shorter.</td></tr>
+<!--if Speed groups--><tr><th scope="row"><b>Speed groups</b><span>1–5</span></th><td data-h="Process in the ring">This control sets the number of particle groups. Each group has its own speed.</td><td data-h="Effect on the sound">With more than one group, the tone becomes quiet and loud again and again.</td></tr><!--end-->
+<!--if Group spacing--><tr><th scope="row"><b>Group spacing</b><span>0–16 Hz</span></th><td data-h="Process in the ring">This control sets the spacing between the speeds of the groups. The order comes back after 1/spacing seconds.</td><td data-h="Effect on the sound">At a spacing of 2 Hz, the tone comes back after 0.5 s. This is correct for <b>Drift rate</b> 1.</td></tr><!--end-->
+<tr><th scope="row"><b>Diffusion</b><span>0–4</span></th><td data-h="Process in the ring">This control changes the speeds at random. It erases the order.</td><td data-h="Effect on the sound">More diffusion makes the tone shorter and the echo weaker.</td></tr>
+<tr><th scope="row"><b>Drift rate</b><span>−1 to 2</span></th><td data-h="Process in the ring">This control sets the rate of the drift. At a negative value, the drift goes backward.</td><td data-h="Effect on the sound">A higher rate makes the tone shorter.</td></tr>
+<tr><th scope="row"><b>Hold strength</b><span>0–100 %</span></th><td data-h="Process in the ring">This control slows the drift while you hold a pad. In a melody, it slows the drift for the length of each note.</td><td data-h="Effect on the sound">The tone stays longer.</td></tr>
+<!--if Partial shift--><tr><th scope="row"><b>Partial shift</b><span>0–100 %</span></th><td data-h="Process in the ring">Each wave of the density turns at its own rate.</td><td data-h="Effect on the sound">This control moves the partials from the harmonic series to the partials of a body.</td></tr><!--end-->
+<tr><th scope="row"><b>Pickup width</b><span>0.2–12°</span></th><td data-h="Process in the ring">This control sets the width of the pickup.</td><td data-h="Effect on the sound">A wide pickup reads fewer high partials.</td></tr>
+<tr><th scope="row"><b>Output level</b><span>0–100 %</span></th><td data-h="Process in the ring">This control changes nothing in the ring.</td><td data-h="Effect on the sound">This control sets the loudness.</td></tr>
+</tbody></table>
+</section>
+
+<section id="en-shapes">
+<h2>Shapes</h2>
+<h3>Kick shape</h3>
+<p>This shape sets how the kick changes the speed at each position. The list contains <b>Sine</b>, <b>Sawtooth</b>, <b>Square</b>, <b>Pulse</b>, and <b>Double wave</b>. You can also draw the shape.</p>
+<h3>Pickup shape</h3>
+<p>This shape sets where the pickup reads the density. <b>Point</b> reads one position, and <b>Two heads</b> reads two positions. <b>Half ring</b> reads one half of the ring. <b>Organ</b> reads the partials 1, 2, 3, 4, 6, and 8. You can also draw the shape.</p>
+<p><b>Voice A</b>, <b>Voice O</b>, and <b>Voice I</b> make the sound of vowels. These three shapes are correct only near A3.</p>
+<p>With <b>From a sound file…</b>, you open a sound file. The program uses one period from the loudest part of the file as the shape.</p>
+<!--if Stiff string--><h3>Partials</h3>
+<p>In the harmonic series, partial 2 has two times the frequency of partial 1, and partial 3 has three times the frequency. The partials of a body have other frequencies. The list contains <b>Stiff string</b>, <b>Metal bar</b>, <b>Metal plate</b>, <b>Drumhead</b>, and <b>Bell</b>. For <b>Bell</b>, the program uses typical values. Above partial 12, these values are estimates.</p><!--end-->
+</section>
+
+<section id="en-picture">
+<h2>What the picture shows</h2>
+<p>Each design shows the particles in a different way.</p>
+<dl>
+<dt>Glass</dt><dd>The particles are beads, and the height of the bead band shows <b>Speed spread</b>.</dd>
+<dt>Accelerator</dt><dd>The particles are a beam with fast particles in blue and slow particles in orange.</dd>
+<dt>Orbit</dt><dd>The particles are a ring of ice, and the size of the moon shows <b>Pickup width</b>.</dd>
+<dt>Pins</dt><dd>The particles lift pins, and <b>Diffusion</b> makes the brass pins level.</dd>
+</dl>
+</section>
+
+<section id="en-math">
+<h2>Physics and mathematics</h2>
+<p>This section contains the formulas. You can understand the other sections without it.</p>
+<h3>Kick</h3>
+<p>The kick changes the speed <var>p</var> of a particle at the position <var>θ</var>.</p>
+<div class="f two"><math><mrow><mi>p</mi><mo lspace="0" rspace="0">′</mo></mrow><mo>=</mo><mi>p</mi><mo>+</mo><mfrac><mrow><mi>A</mi></mrow><mrow><mi>k</mi></mrow></mfrac><mo>·</mo><mi>w</mi><mo stretchy="false">(</mo><mi>k</mi><mi>θ</mi><mo stretchy="false">)</mo></math><math class="n"><mi>A</mi><mo>=</mo><mn>2</mn><mi>π</mi><mo>·</mo><mtext>strength in Hz</mtext></math></div>
+<h3>Drift</h3>
+<p>The drift changes the position of a particle.</p>
+<div class="f"><math><mrow><mi>θ</mi><mo lspace="0" rspace="0">′</mo></mrow><mo>=</mo><mi>θ</mi><mo>+</mo><mi>p</mi><mo>·</mo><mi>s</mi></math></div>
+<h3>State</h3>
+<p>The program does not store each particle. For each partial <var>h</var>, it stores a mean value of all particles.</p>
+<div class="f"><math><msub><mi>F</mi><mi>h</mi></msub><mo stretchy="false">(</mo><mi>η</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">⟨</mo><mi class="u">exp</mi><mo stretchy="false">(</mo><mo form="prefix">−</mo><mi>i</mi><mo stretchy="false">(</mo><mi>h</mi><mi>θ</mi><mo>+</mo><mi>η</mi><mi>p</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo stretchy="false">⟩</mo></math></div>
+<h3>Sound</h3>
+<p>The program reads the state at <var>η</var> = <var>h</var> · <var>s</var> and adds 80 partials.</p>
+<div class="f"><!--if Partial shift--><math><mi>y</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munderover displaystyle="true"><mo movablelimits="false" largeop="true">∑</mo><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><mn>80</mn></munderover></math><math><mi class="u">Re</mi><mo stretchy="false">[</mo><msub><mi>G</mi><mi>h</mi></msub><mo>·</mo><msub><mi>F</mi><mi>h</mi></msub><mo stretchy="false">(</mo><mi>h</mi><mo>·</mo><mi>s</mi><mo stretchy="false">)</mo></math><math><mo form="infix">·</mo><mi class="u">exp</mi><mo stretchy="false">(</mo><mo form="prefix">−</mo><mi>i</mi><mo>·</mo><mn>2</mn><mi>π</mi><mo>·</mo><mi>f</mi><mo>·</mo><msub><mi>r</mi><mi>h</mi></msub><mo>·</mo><mi>t</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></math><!--end--><!--if no Partial shift--><math><mi>y</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munderover displaystyle="true"><mo movablelimits="false" largeop="true">∑</mo><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><mn>80</mn></munderover></math><math><mi class="u">Re</mi><mo stretchy="false">[</mo><msub><mi>G</mi><mi>h</mi></msub><mo>·</mo><msub><mi>F</mi><mi>h</mi></msub><mo stretchy="false">(</mo><mi>h</mi><mo>·</mo><mi>s</mi><mo stretchy="false">)</mo></math><math><mo form="infix">·</mo><mi class="u">exp</mi><mo stretchy="false">(</mo><mo form="prefix">−</mo><mi>i</mi><mo>·</mo><mn>2</mn><mi>π</mi><mo>·</mo><mi>f</mi><mo>·</mo><mi>h</mi><mo>·</mo><mi>t</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></math><!--end--></div>
+<h3>Echo time</h3>
+<p>The first kick has the number 1, and the second kick has the number <var>k</var>. The echo comes at about this time after the second kick:</p>
+<div class="f"><math><mstyle displaystyle="true"><mfrac><mrow><mi>T</mi></mrow><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></mfrac></mstyle></math></div>
+<p>The effect of the kicks is related to the echo in particle accelerators.</p>
+<h3>Symbols</h3>
+<table class="sym"><thead><tr><th scope="col">Symbol</th><th scope="col">Meaning</th><th scope="col">Unit</th></tr></thead><tbody>
+<tr><th scope="row"><math><mi>θ</mi></math></th><td>Position of the particle on the ring, as an angle</td><td>rad</td></tr>
+<tr><th scope="row"><math><mi>p</mi></math></th><td>Speed of the particle relative to the ring</td><td>rad/s</td></tr>
+<tr><th scope="row"><math><mrow><mi>θ</mi><mo lspace="0" rspace="0">′</mo></mrow></math>, <math><mrow><mi>p</mi><mo lspace="0" rspace="0">′</mo></mrow></math></th><td>Position and speed after the process</td><td>rad, rad/s</td></tr>
+<tr><th scope="row"><math><mi>A</mi></math></th><td>Largest change of the speed at <var>k</var> = 1</td><td>rad/s</td></tr>
+<tr><th scope="row"><math><mi>k</mi></math></th><td>Number of the kick and number of the pad, 1 to 8</td><td>none</td></tr>
+<tr><th scope="row"><math><mi>w</mi></math></th><td>Shape of the kick (<b>Kick shape</b>), −1 to 1</td><td>none</td></tr>
+<tr><th scope="row"><math><mi>s</mi></math></th><td>Time of the drift since the last kick; at <b>Drift rate</b> 1 equal to the real time</td><td>s</td></tr>
+<tr><th scope="row"><math><mi>h</mi></math></th><td>Number of the partial, 1 to 80</td><td>none</td></tr>
+<tr><th scope="row"><math><mi>η</mi></math></th><td>Time axis of the state</td><td>s</td></tr>
+<tr><th scope="row"><math><msub><mi>F</mi><mi>h</mi></msub></math></th><td>State for partial <var>h</var>; the absolute value is 1 or less</td><td>none</td></tr>
+<tr><th scope="row"><math><mo stretchy="false">⟨</mo><mo stretchy="false">⟩</mo></math></th><td>Mean value of all particles</td><td>none</td></tr>
+<tr><th scope="row"><math><mi>i</mi></math></th><td>Imaginary unit</td><td>none</td></tr>
+<tr><th scope="row"><math><mi>y</mi></math></th><td>Sound before the adjustment of the loudness</td><td>none</td></tr>
+<tr><th scope="row"><math><mi>t</mi></math></th><td>Time</td><td>s</td></tr>
+<tr><th scope="row"><math><msub><mi>G</mi><mi>h</mi></msub></math></th><td>Shape and width of the pickup for partial <var>h</var></td><td>none</td></tr>
+<tr><th scope="row"><math><mi>f</mi></math></th><td>Pitch</td><td>Hz</td></tr>
+<!--if Partial shift--><tr><th scope="row"><math><msub><mi>r</mi><mi>h</mi></msub></math></th><td>Frequency of partial <var>h</var>, divided by <var>f</var>. The harmonic series has <math><msub><mi>r</mi><mi>h</mi></msub><mo>=</mo><mi>h</mi></math>.</td><td>none</td></tr><!--end-->
+<tr><th scope="row"><math><mi>T</mi></math></th><td>Time between the two kicks</td><td>s</td></tr>
+<tr><th scope="row"><math><mo>∑</mo></math>, <math><mi class="u">Re</mi></math>, <math><mi class="u">exp</mi></math></th><td>Sum, real part, exponential function</td><td>none</td></tr>
+</tbody></table>
+</section>
+
+<section id="en-try">
+<h2>Try it</h2>
+<p>The list next to <b>Start</b> contains the patterns.</p>
+<h3>Echo with Quiet trigger</h3>
+<ol class="try"><li>Select the pattern <b>Quiet trigger</b>.</li><li>Press <b>Start</b> if the pattern does not play.</li><li>Listen to the tone after the second kick. This tone contains the echo.</li><li>Set <b>Diffusion</b> to the highest value. The echo becomes weaker.</li></ol>
+<!--if Split rings--><h3>Groups with Split rings</h3>
+<ol class="try"><li>Select the pattern <b>Split rings</b>.</li><li>Listen to the tone after the first kick. It comes back again and again.</li><li>Set <b>Group spacing</b> to 1 Hz. The tone comes back later.</li><li>Set <b>Speed groups</b> to 1. The tone decays and does not come back.</li></ol><!--end-->
+<!--if Bell tower--><h3>Partials with Bell tower</h3>
+<ol class="try"><li>Select the pattern <b>Bell tower</b>.</li><li>Set <b>Partial shift</b> slowly to 0 %. Then the partials are the harmonic series.</li><li>In <b>Partials</b>, select the body <b>Metal plate</b>. Compare the sound with <b>Bell</b>.</li></ol><!--end-->
+<!--if no Split rings--><h3>Shapes with Hollow bass</h3>
+<ol class="try"><li>Select the pattern <b>Hollow bass</b>.</li><li>Set <b>Kick shape</b> from <b>Square</b> to <b>Sine</b>. Compare the sound.</li><li>Set <b>Pickup shape</b> from <b>Two heads</b> to <b>Point</b>. Compare the sound.</li></ol><!--end-->
+<!--if no Bell tower--><h3>Vowels with Talking ring</h3>
+<ol class="try"><li>Select the pattern <b>Talking ring</b>.</li><li>Press <b>+</b> 12 times. The pitch is now A3.</li><li>Set <b>Pickup shape</b> to <b>Voice O</b> and then to <b>Voice I</b>. Compare the vowels.</li></ol><!--end-->
+</section>
+
+<section id="en-limits">
+<h2>Limits</h2>
+<p>The model is a calculation, not a real device. The particles have no effect on each other.</p>
+</section>
+</div></div>
+</main>
+<script>
+// language: #de or #en (also at the start of a section address, #de-echo), then the browser language, then English
+const T={de:'PhaseEchoSynth: So funktioniert der Synthesizer',en:document.title},hash=()=>(/^#(de|en)(-|$)/.exec(location.hash)||[])[1];
+let cur='';const parts=()=>[...document.querySelectorAll(`main[data-l=${cur}] section`)];
+function set(l){if(l===cur)return;let n=-1,y=0;if(cur){const s=parts();n=s.findLastIndex(e=>e.getBoundingClientRect().top<innerHeight/3);if(n>=0)y=s[n].getBoundingClientRect().top}
+ cur=l;document.documentElement.lang=l;document.title=T[l];document.querySelectorAll('[data-l]').forEach(e=>e.hidden=e.dataset.l!==l);document.querySelectorAll('.lang a').forEach(a=>a.lang===l?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+ if(n>=0)scrollBy({top:parts()[n].getBoundingClientRect().top-y,behavior:'instant'})}
+set(hash()||(navigator.languages||[navigator.language]).map(l=>l.slice(0,2).toLowerCase()).find(l=>T[l])||'en');
+document.querySelector('.lang').onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();set(a.lang);history.replaceState(null,'','#'+a.lang)};
+addEventListener('hashchange',()=>{const l=hash();if(l&&l!==cur){set(l);document.getElementById(location.hash.slice(1))?.scrollIntoView()}});
+// back to the design from which the reader comes
+const from=new URLSearchParams(location.search).get('from');if(/^(glass|accel|orbit|pins)$/.test(from))document.getElementById('back').href='index.html#'+from;
+</script></body></html>
