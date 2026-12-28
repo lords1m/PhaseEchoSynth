@@ -1,0 +1,19 @@
+{
+  "name": "phase-echo-synth",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Phase echo synthesizer with four 3D designs and 2D controls",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --dev"
+  },
+  "dependencies": {
+    "@fontsource/archivo": "^5.0.0",
+    "@fontsource/barlow-semi-condensed": "^5.0.0",
+    "@fontsource/jost": "^5.0.0",
+    "@fontsource/outfit": "^5.0.0",
+    "esbuild": "^0.25.12",
+    "three": "^0.170.0"
+  }
+}
