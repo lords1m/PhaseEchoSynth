@@ -36,12 +36,27 @@ When there is no sound, the scene shows a silent preview with the current settin
 
 ## Melodies (MIDI)
 
-The list next to **Start** has five melodies. They are Standard MIDI Files in `midi/`. **Open a MIDI file…** plays your own file: six voices, no drum channel, no pedal and no pitch bend. The buttons − and + move the melody in semitones. `npm run midi` writes the example files again from `scripts/make-midi.mjs`.
+The list next to **Start** has six melodies. They are Standard MIDI Files in `midi/`. **Open a MIDI file…** plays your own file: twelve voices, sustain pedal, pitch bend and MPE; without MPE, channel 10 (drums) is ignored. The buttons − and + move the melody in semitones. `npm run midi` writes the example files again from `scripts/make-midi.mjs`.
 
-- Bach: Prelude in C, BWV 846, bars 1 to 8
+- Bach: Prelude in C, BWV 846, complete (35 bars), MPE
+- Debussy: Clair de lune, complete, MPE
 - Beethoven: Ode to Joy
 - Greensleeves (traditional)
 - Night arpeggio and Low pulse: written for this synthesizer
+
+### MPE
+
+With MPE (MIDI Polyphonic Expression) each note has its own channel:
+
+| Message | Effect on the note |
+|---|---|
+| Pitch bend | pitch (range 48 semitones, or the range that the file gives) |
+| Channel pressure | loudness |
+| CC 74 | brightness |
+
+The reader uses MPE when the file has the MPE configuration message. The pressure, brightness and the small vibrato in the two MPE examples are calculated by `scripts/mpe.mjs`; they are not part of the compositions.
+
+**Clair de lune** is a recorded piano performance (notes, velocity, pedal) from the [MAESTRO dataset v3.0.0](https://magenta.tensorflow.org/datasets/maestro) by Google Magenta, licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The file `midi/debussy-clair-de-lune.mid` is an excerpt with added MPE data and has the same licence: no commercial use. `scripts/make-clair-de-lune.mjs` makes it again from the original file.
 
 ## GitHub Pages
 
