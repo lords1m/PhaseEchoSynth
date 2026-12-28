@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "dev": "node build.mjs --dev"
+    "dev": "node build.mjs --dev",
+    "midi": "node scripts/make-midi.mjs"
   },
   "dependencies": {
     "@fontsource/archivo": "^5.0.0",

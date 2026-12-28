@@ -46,13 +46,13 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
      Zeiten liegen auf dem 16-Sample-Raster, der Sequencer bestellt LOOK Sekunden im Voraus. */
   const{D,J,H,CH}=CFG(),TAU=2*Math.PI,SUB=16,MEM=J*D,grid=x=>Math.round(x/SUB)*SUB,FAST=grid(sr*.01),SLOW=grid(sr*.03),LOOK=grid(sr*.15),NEED=1000,CMAX=14;
   const P={temp:.5,lor:0,keep:.8,forget:0,flow:1,halt:.9,breath:.4,pick:.02,width:.15,vol:.8,lift:.5,rep:1};
-  const rings=new Map(),cache=new Map();let now=0,ids=0,seq=null,env=0,lvl=0,slow=0,log=[],later=[];
+  const rings=new Map(),cache=new Map();let now=0,ids=0,seq=null,song=null,env=0,lvl=0,slow=0,log=[],later=[];
   const ring=n=>{let r=rings.get(n);if(!r)rings.set(n,r={n,f:110,phi:0,s:0,al:1,hs:0,held:0,A:1,sum:0,tab:null,next:null,pend:[],xf:0,on:0,cr:new Float64Array(H+1),ci:new Float64Array(H+1),dr:new Float64Array(H+1),di:new Float64Array(H+1),lfo:0,fresh:1});return r};
   const wipes=(r,p)=>r.fresh||p.fresh||!r.tab||Math.abs(r.s)>=MEM,ck=(A,k)=>[A,k,P.temp,P.lor,P.forget].join();
-  function hit(m,at,sq,again){const r=ring(m.ring);if(m.f&&!sq)r.f=m.f;const p={A:m.a*TAU,k:m.k||1,fresh:m.fresh,f:m.f,hold:m.hold?1:0,sq};
+  function hit(m,at,sq,again){const r=ring(m.ring);if(m.f&&!sq)r.f=m.f;const p={A:m.a*TAU,k:m.k||1,fresh:m.fresh,f:m.f,hold:m.hold?1:0,sq,skip:m.skip};
     if(at==null){at=now+(cache.has(ck(p.A,p.k))&&(p.fresh||wipes(r,p))?FAST:SLOW);
       if(r.next&&r.next.sq&&r.next.at>at){const X=r.next;job({undo:r.n});r.next=null;drop(X.T);r.sum=X.sum0;r.fresh=X.fr0;r.pend.unshift(X.p)}} // Live-Stoß kommt vor einem vorbestellten Schritt
-    p.at=grid(at);r.pend.push(p);r.pend.sort((a,b)=>a.at-b.at);
+    p.at=grid(at);p.song=m.song;r.pend.push(p);r.pend.sort((a,b)=>a.at-b.at);
     if(!sq){if(!log.length||p.at-log[log.length-1].at>4*sr)log=[];if(log.length<200)log.push(p.lg={at:p.at,m:{...m}})}}
   function msg(m){
     if(m.set){if('forget'in m.set&&m.set.forget!==P.forget)for(const r of rings.values())r.fresh=1;Object.assign(P,m.set)}
@@ -62,6 +62,9 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
     if(m.stale)for(const r of rings.values())r.fresh=1;
     if(m.again&&log.some(e=>e.m)){const t0=log[0].at,b=now+LOOK+SLOW,seen=new Set();for(const r of rings.values()){r.pend=[];r.held=0}for(const e of log){if(e.m){hit({...e.m,fresh:e.m.fresh||!seen.has(e.m.ring)},b+e.at-t0,2);seen.add(e.m.ring)}else later.push({at:grid(b+e.at-t0),off:e.off})}}
     if(m.seq!==undefined){const o=seq;seq=m.seq;if(seq){seq.i=o?o.i:0;seq.at=o?Math.max(o.at,now+SLOW):now+LOOK+SLOW}}
+    if(m.song!==undefined){ // melody: {id,sp beats per second,len beats,ev:[{t,d,ring,f,a}]}
+      const o=song;song=m.song;if(song){const same=o&&o.id===song.id;song.i=same?o.i:0;song.t0=same?now-(now-o.t0)*o.sp/song.sp:now+LOOK+SLOW}
+      else{later=later.filter(x=>x.rel==null);for(const r of rings.values()){r.pend=r.pend.filter(p=>!p.song);r.held=0;if(r.next&&r.next.p.song)r.next.hold=0}}}
     if(m.panic){for(const r of rings.values()){r.pend=[];const t=[r.tab,r.next];r.next=r.tab=null;t.forEach(x=>x&&drop(x.T));r.held=0;r.on=0;r.s=0;r.phi=0;r.fresh=1;r.cr.fill(0);r.ci.fill(0)}later=[];env=slow=0;ev({panic:1})}
     if(m.buf){let t=null;for(const r of rings.values())for(const X of[r.next,r.tab])if(X&&X.T.id===m.id)t=X.T;if(t){t.ch[m.c]=m.buf;t.rows=m.rows;if(t.key&&t.rows>J&&!cache.has(t.key)){t.c=1;cache.set(t.key,t);if(cache.size>CMAX){const[k0,t0]=cache.entries().next().value;cache.delete(k0);t0.c=0;drop(t0)}}}else job({free:m.buf},[m.buf.buffer])}}
   const release=n=>{const r=rings.get(n);if(r){r.held=0;if(r.next)r.next.hold=0;for(const p of r.pend)if(!p.sq)p.hold=0}};
@@ -70,10 +73,11 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
     const left=Math.max(SUB,p.at-now),wipe=wipes(r,p),fr0=r.fresh,sum0=r.sum,q=Math.round((r.s+r.al*left/sr)/D),keep=wipe?0:1-(1-P.keep)*Math.min(1,p.A/TAU/3),key=wipe?ck(p.A,p.k):'',hitc=key&&cache.get(key);
     if(wipe){r.fresh=0;r.sum=0}r.sum=r.sum*(keep>0?1:0)+p.A/p.k;const id=++ids;if(hitc){cache.delete(key);cache.set(key,hitc)}
     r.next={id,T:hitc||{id,rows:0,ch:[],key},at:p.at,q,s0:r.s,t0:now,A:p.A,k:p.k,keep,wipe,f:p.f,hold:p.hold,sq:p.sq,p,lg:p.lg,sum0,fr0,sig:P.temp*TAU,gam:P.lor*TAU};
-    job({ring:r.n,id,q,A:p.A,k:p.k,keep,sig:r.next.sig,gam:r.next.gam,dif:P.forget,w:0,mute:!!hitc})}
+    if(!(hitc&&p.skip))job({ring:r.n,id,q,A:p.A,k:p.k,keep,sig:r.next.sig,gam:r.next.gam,dif:P.forget,w:0,mute:!!hitc})}
   function render(L,R){
     const len=L.length;L.fill(0);R.fill(0);
     if(seq)while(seq.at-LOOK<=now+len){const st=seq.steps[seq.i],i0=seq.steps.findIndex(s=>s&&s.k);if(st&&st.k)hit({ring:0,f:seq.f,k:st.k,a:st.a,fresh:P.rep&&(st.a>=2||seq.i===i0)},seq.at,1);ev({step:seq.i,at:seq.at-now});seq.at+=seq.len*sr;seq.i=(seq.i+1)%seq.steps.length}
+    if(song)for(let g=0;g<64;g++){const x=song.ev[song.i],at=song.t0+x.t/song.sp*sr;if(at-LOOK>now+len)break;hit({ring:x.ring,f:x.f,k:1,a:x.a,fresh:1,hold:1,skip:x.ring>0,song:1},Math.max(now,at),1);later.push({at:grid(at+x.d/song.sp*sr),rel:x.ring});ev({note:song.i,at:at-now});if(++song.i>=song.ev.length){song.i=0;song.t0+=song.len/song.sp*sr}}
     for(let o=0;o<len;o+=SUB){const n=Math.min(SUB,len-o),dt=n/sr;
       for(const r of rings.values()){
         if(!r.next&&r.pend.length&&r.pend[0].at-(r.pend[0].sq?LOOK:SLOW)<=now)ask(r,r.pend.shift());
@@ -86,7 +90,7 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
             r.s=0;r.A=X.A;r.on=1;r.xf=1;r.al=P.flow;r.hs=0;r.lfo=0;
             ev({kick:r.n,id:X.id,q:X.q*D,A:X.A,k:X.k,keep:X.keep,wipe:X.wipe,n:now,sig:X.sig,gam:X.gam,f:r.f})}
           else r.s=X.q*D}
-        if(!r.on)continue;if(later.length)for(const x of later)if(x.at<=now&&x.off===r.n){release(r.n);x.done=1}
+        if(!r.on)continue;if(later.length)for(const x of later)if(!x.done&&x.at<=now&&x.rel===r.n){r.held=0;x.done=1}else if(x.at<=now&&x.off===r.n){release(r.n);x.done=1}
         if(!r.next){const sh=1.2/Math.max(3,r.A),h=r.held&&P.flow>0&&r.s>sh?P.halt:0;
           r.al+=(P.flow*(1-h)-r.al)*Math.min(1,dt/.02);r.hs+=((h?1:0)-r.hs)*Math.min(1,dt/.15);
           r.s=Math.max(-MEM,Math.min(MEM,r.s+r.al*dt));r.lfo+=dt}

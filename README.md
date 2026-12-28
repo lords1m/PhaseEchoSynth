@@ -6,6 +6,30 @@ Four designs for the Nachhall-Ring synthesizer (phase echo synthesis). The 3D sc
 - `npm run dev`: opens a server on http://localhost:5173 and builds again after each change
 - `npm run build`: writes `dist/index.html` (one file, no server necessary)
 
+## Controls and picture
+
+Each control changes the part of the scene that does the same function.
+
+| Control | Glass | Accelerator | Orbit | Pins |
+|---|---|---|---|---|
+| Speed spread | height of the bead band | thickness of the beam | width of the ice ring | area of the raised pins |
+| Diffusion | beads spread, liquid becomes flat | beam becomes wider and even | ice spreads, edge becomes flat | brass pins become level |
+| Drift rate | beads move apart | fast (blue) and slow (orange) particles move apart | spiral winds | pattern winds |
+| Hold strength | two electromagnets | two jaws | two shepherd moons | two brake shoes |
+| Pickup width | microphone head | length of the monitor | size of the moon | microphone head |
+| Output level | meter, knob, lamp | meter, knob, lamp | light of the moon | meter, knob, lamp |
+
+When there is no sound, the scene shows a silent preview with the current settings. The pin picture includes diffusion only after the last kick.
+
+## Melodies (MIDI)
+
+The list next to **Start** has five melodies. They are Standard MIDI Files in `midi/`. **Open a MIDI file…** plays your own file: six voices, no drum channel, no pedal and no pitch bend. The buttons − and + move the melody in semitones. `npm run midi` writes the example files again from `scripts/make-midi.mjs`.
+
+- Bach: Prelude in C, BWV 846, bars 1 to 8
+- Beethoven: Ode to Joy
+- Greensleeves (traditional)
+- Night arpeggio and Low pulse: written for this synthesizer
+
 ## GitHub Pages
 
 1. Open **Settings → Pages**.
@@ -22,6 +46,8 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | `src/sim.js` | Particle state, density, audio start |
 | `src/kit.js` | Light, beads, glass, camera lens |
 | `src/scenes.js` | The four 3D scenes |
+| `src/notes.js` | Note for each control |
+| `src/midi.js` | Reader for MIDI files |
 | `src/main.js`, `src/style.css` | 2D controls |
 
 Sources: light and textures from Poly Haven (CC0): studio_small_03, small_hangar_01, brown_photostudio_02, black_walnut_veneer_01, concrete_floor_worn_001, blue_metal_plate. Planet map: NASA/JPL/Space Science Institute, PIA07782. Moon map: NASA Scientific Visualization Studio (LROC). 3D library: three.js (MIT). Fonts: Archivo, Barlow Semi Condensed, Jost, Outfit (SIL Open Font License 1.1).
