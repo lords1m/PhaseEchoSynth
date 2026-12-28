@@ -13,16 +13,22 @@ Each control changes the part of the scene that does the same function.
 | Control | Glass | Accelerator | Orbit | Pins |
 |---|---|---|---|---|
 | Speed spread | height of the bead band | thickness of the beam | width of the ice ring | area of the raised pins |
+| Speed groups | bands of beads | beams | rings of ice | circles of pins |
+| Group spacing | space between the bands | space between the beams | space between the rings | space between the circles |
 | Diffusion | beads spread, liquid becomes flat | beam becomes wider and even | ice spreads, edge becomes flat | brass pins become level |
 | Drift rate | beads move apart | fast (blue) and slow (orange) particles move apart | spiral winds | pattern winds |
 | Hold strength | two electromagnets | two jaws | two shepherd moons | two brake shoes |
+| Partial shift | peaks of the liquid change their form | bright parts change their form | peaks at the edge change their form | peaks of the brass pins change their form |
 | Pickup width | microphone head | length of the monitor | size of the moon | microphone head |
 | Output level | meter, knob, lamp | meter, knob, lamp | light of the moon | meter, knob, lamp |
-
 | Kick shape | curve of the beads after a kick | which particles become fast and slow | curve of the ice after a kick | curve of the pins after a kick |
 | Pickup shape | copper contour in the liquid ring | copper contour around the ring | orange contour at the edge | copper contour between the pins |
 
 **Kick shape** is the force curve for one turn of the ring. **Pickup shape** is the contour that reads the density all around the ring. Select a shape or draw it. For the pickup you can also open a sound file: the program uses one period of its loudest part. The voice shapes are correct near A3, because the contour stays the same for all notes.
+
+**Speed groups** divides the particles into 1 to 5 groups. **Group spacing** is the difference in speed between two groups. The density comes back every 1/spacing seconds.
+
+**Partials** selects the body: stiff string, metal bar, metal plate, drumhead or bell. **Partial shift** moves the partials from the harmonic frequencies (0 %) to the frequencies of the body (100 %). The bell values are typical values. Above partial 12 they are an estimate.
 
 When there is no sound, the scene shows a silent preview with the current settings. The pin picture includes diffusion only after the last kick.
 
@@ -56,7 +62,7 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | `src/kit.js` | Light, beads, glass, camera lens |
 | `src/scenes.js` | The four 3D scenes |
 | `src/notes.js` | Note for each control |
-| `src/shapes.js` | Kick shapes and pickup shapes |
+| `src/shapes.js` | Kick shapes, pickup shapes and partials of the bodies |
 | `src/midi.js` | Reader for MIDI files |
 | `src/main.js`, `src/style.css` | 2D controls |
 | `src/info.html` | Info page in German and English |
