@@ -62,6 +62,20 @@ The reader uses MPE when the file has the MPE configuration message. The pressur
 
 **Clair de lune** is a recorded piano performance (notes, velocity, pedal) from the [MAESTRO dataset v3.0.0](https://magenta.tensorflow.org/datasets/maestro) by Google Magenta, licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The file `midi/debussy-clair-de-lune.mid` is an excerpt with added MPE data and has the same licence: no commercial use. `scripts/make-clair-de-lune.mjs` makes it again from the original file.
 
+## Prototype: feedback, coupling, interaction
+
+`proto.html` is a separate page with eight rings and its own engine (`src/live.js`). It does not change the synthesizer. The synthesizer calculates a state only when a kick comes; the prototype moves up to 4096 particles for each ring in steps of 64 samples, so forces can act all the time.
+
+| Force | Function |
+|---|---|
+| Feedback | The pickup drives a kicker on the same ring. The position of the kicker decides if the tone grows (near 0°) or gets weaker (near 180°). |
+| Coupling | A partial of one ring moves the partials of other rings that have almost the same frequency (difference below 80 Hz). |
+| Interaction | The particles attract or repel each other. |
+
+The amounts are multiples of the threshold 2σ² (σ: speed spread in rad/s). With an attraction above 1 ×, the particles form clumps and a tone holds itself. A ring sleeps until a kick or a coupled ring moves it. **Cooling** pulls the speeds back to the speed spread, so a tone can continue. A motor holds the mean speed of each ring, so the feedback does not move the pitch.
+
+`npm test` compares the engine with the theory (threshold, damping, coupling). The number of particles depends on the speed of the computer.
+
 ## GitHub Pages
 
 1. Open **Settings → Pages**.
@@ -82,6 +96,8 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | `src/shapes.js` | Kick shapes, pickup shapes and partials |
 | `src/midi.js` | Reader for MIDI files |
 | `src/main.js`, `src/style.css` | 2D controls |
+| `src/live.js` | Engine of the prototype |
+| `src/proto.js`, `src/proto.html` | Page of the prototype |
 | `src/info.html` | Info page in German and English |
 
 Sources: light and textures from Poly Haven (CC0): studio_small_03, small_hangar_01, brown_photostudio_02, black_walnut_veneer_01, concrete_floor_worn_001, blue_metal_plate. Planet map: NASA/JPL/Space Science Institute, PIA07782. Moon map: NASA Scientific Visualization Studio (LROC). 3D library: three.js (MIT). Fonts: Archivo, Barlow Semi Condensed, Jost, Outfit (SIL Open Font License 1.1).
