@@ -1,7 +1,7 @@
 // Tools for realistic pictures: photographic light, exact particles as real geometry, camera lens
 import * as T from 'three';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
-import {r,rho,NR,NP,TAU,S as SET} from './sim.js';
+import {r,rho,NR,NP,TAU,mk,S as SET} from './sim.js';
 // one invalid pixel would spread through the glare: replace it
 T.ShaderChunk.opaque_fragment='if(!(dot(abs(outgoingLight),vec3(1.))<2e4))outgoingLight=vec3(.05);\n'+T.ShaderChunk.opaque_fragment;
 export {T};
@@ -18,8 +18,9 @@ export function light(R,hdr,lamps=[],gain=1){AN=Math.min(8,R.capabilities.getMax
 export function key(s,x,y,z,i,c,ext=3.2,rad=6){const l=new T.DirectionalLight(c||'#fff',i);l.position.set(x,y,z);l.castShadow=true;const q=l.shadow;q.mapSize.set(2048,2048);Object.assign(q.camera,{left:-ext,right:ext,top:ext,bottom:-ext,near:.5,far:24});q.bias=-.0004;q.normalBias=.012;q.radius=rad;s.add(l);return l}
 // density texture ρ(θ)
 export const RT=new T.DataTexture(new Float32Array(NR),NR,1,T.RedFormat,T.FloatType);
-export const U={s:{value:0},rot:{value:0},rg:{value:20},R:{value:RT},px:{value:1},pk:{value:1},kd:{value:0},kt:{value:0},sg:{value:.1},pw:{value:.02},lv:{value:0}};
-const HEAD=`attribute float th,sp,jit,n1,n2;uniform float s,rot,rg,pk,kd,kt,pw;uniform sampler2D R;float dn(float t){return texelFetch(R,ivec2(int(fract(t/6.28318530718)*${NR}.),0),0).r;}\n`;
+export const MX=new T.DataTexture(mk.v,NR,1,T.RedFormat,T.FloatType); // pickup contour
+export const U={M:{value:MX},ma:{value:1},s:{value:0},rot:{value:0},rg:{value:20},R:{value:RT},px:{value:1},pk:{value:1},kd:{value:0},kt:{value:0},sg:{value:.1},pw:{value:.02},lv:{value:0}};
+const HEAD=`attribute float th,sp,jit,n1,n2;uniform float s,rot,rg,pk,kd,kt,pw,ma;uniform sampler2D R,M;float mk(float t){return texelFetch(M,ivec2(int(fract(t/6.28318530718)*${NR}.),0),0).r;}float dn(float t){return texelFetch(R,ivec2(int(fract(t/6.28318530718)*${NR}.),0),0).r;}\n`;
 const attrs=(g,n,C)=>{const a=(v,k)=>new C(v,k);g.setAttribute('th',a(r.th,1));g.setAttribute('sp',a(r.p,1));g.setAttribute('n1',a(r.n1,1));g.setAttribute('n2',a(r.n2,1));const j=new Float32Array(NP);for(let i=0;i<NP;i++)j[i]=(i*.3819660113%1)*2-1;g.setAttribute('jit',a(j,1))};
 const ticker=(o,g)=>{let v=-1;o.tick=()=>{if(v!==r.rev){v=r.rev;for(const n of['th','sp','n1','n2'])g.attributes[n].needsUpdate=true}};return o};
 // each particle is a real ball with material, reflections and shadow; its place comes from (θ, p)
@@ -34,6 +35,9 @@ export function dust(map,n,frag,opt={}){const g=new T.BufferGeometry();g.setAttr
 export function ridge(r0,r1,mat,base,sc,lim,round=.03){const c=(r0+r1)/2,h=(r1-r0)/2,K=8,M=K+3,n=NR,g=new T.BufferGeometry(),P=new Float32Array((n+1)*M*3),ix=[],pr=[[r0,-1]];for(let i=0;i<=K;i++){const a=Math.PI*(1-i/K);pr.push([c+h*Math.cos(a),round*Math.sin(a)])}pr.push([r1,-1]);
   for(let i=0;i<n;i++)for(let j=0;j<M-1;j++){const p=i*M+j,u=p+M;ix.push(p,u,p+1,p+1,u,u+1)}g.setIndex(ix);const at=new T.BufferAttribute(P,3);at.setUsage(T.DynamicDrawUsage);g.setAttribute('position',at);const o=new T.Mesh(g,mat);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;let k=sc;
   o.tick=()=>{k+=(Math.min(sc,lim/Math.max(1,r.peak))-k)*.2;for(let i=0;i<=n;i++){const a=i/n*TAU+r.rot,s=Math.sin(a),q=Math.cos(a),y=base+rho[i%n]*k;for(let j=0;j<M;j++){const e=(i*M+j)*3;P[e]=s*pr[j][0];P[e+1]=pr[j][1]<0?base:y+pr[j][1];P[e+2]=q*pr[j][0]}}at.needsUpdate=true;g.computeVertexNormals();const N=g.attributes.normal,L=n*M;for(let j=0;j<M;j++){const x=N.getX(j)+N.getX(L+j),y=N.getY(j)+N.getY(L+j),z=N.getZ(j)+N.getZ(L+j),l=Math.hypot(x,y,z)||1;N.setXYZ(j,x/l,y/l,z/l);N.setXYZ(L+j,x/l,y/l,z/l)}};return o}
+// pickup contour: a strip around the ring. Its height is the pickup shape g(α), with the pickup width.
+export function strip(rad,base,hgt,mat,th=.012){const n=360,g=new T.BufferGeometry(),P=new Float32Array((n+1)*4*3),ix=[];for(let i=0;i<n;i++)for(let j=0;j<3;j++){const p=i*4+j,u=p+4;ix.push(p,u,p+1,p+1,u,u+1)}g.setIndex(ix);const at=new T.BufferAttribute(P,3);g.setAttribute('position',at);mat.side=T.DoubleSide;const o=mesh(g,mat);o.frustumCulled=false;let v=-1;
+  o.tick=()=>{if(v===mk.rev)return;v=mk.rev;for(let i=0;i<=n;i++){const a=i/n*TAU,s=Math.sin(a),c=Math.cos(a),y=base+.03+hgt*mk.v[i%n];P.set([s*(rad-th),base,c*(rad-th),s*(rad-th),y,c*(rad-th),s*(rad+th),y,c*(rad+th),s*(rad+th),base,c*(rad+th)],i*12)}at.needsUpdate=true;g.computeVertexNormals()};return o}
 // thin clear glass: only the reflections, plus a little absorption at the edge
 export function glass(g,tint='#0d2a1c',ab=.55){const o=new T.Group(),a=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{c:{value:new T.Color(tint)},k:{value:ab}},vertexShader:'varying float f;void main(){vec4 m=modelViewMatrix*vec4(position,1.);f=1.-abs(dot(normalize(normalMatrix*normal),normalize(-m.xyz)));gl_Position=projectionMatrix*m;}',fragmentShader:'varying float f;uniform vec3 c;uniform float k;void main(){float q=f>0.&&f<=1.?f:0.;gl_FragColor=vec4(c,k*q*q*q*q+.02);}'}));
   const mt=sd=>new T.MeshPhysicalMaterial({color:'#000',roughness:.02,ior:1.5,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:sd,envMapIntensity:1}),b=new T.Mesh(g,mt(T.BackSide)),f=new T.Mesh(g,mt(T.FrontSide));f.material.depthWrite=true;b.renderOrder=2;a.renderOrder=6;f.renderOrder=7;o.add(b,a,f);return o}
@@ -51,8 +55,8 @@ export function meter(steel,dark){const g=new T.Group(),c=document.createElement
   const kn=new T.Group();kn.position.set(.36,.33,.225);kn.add(mesh(cyl(.085,.092,.09,48).rotateX(Math.PI/2),dark,0,0,.045),mesh(cyl(.07,.07,.012,48).rotateX(Math.PI/2),steel,0,0,.092),mesh(new T.BoxGeometry(.012,.05,.006),new T.MeshStandardMaterial({color:'#8f1f17',roughness:.5}),0,.045,.1));g.add(kn);for(const X of[-.42,.42])g.add(mesh(cyl(.05,.05,.04,24),dark,X,.015,.1),mesh(cyl(.05,.05,.04,24),dark,X,.015,-.1));
   g.tick=()=>{n.rotation.z=-(r.lev*1.7-.85);kn.rotation.z=-(SET.vol*4.72-2.36);face.emissiveIntensity=.04+.75*SET.vol};return g}
 // a light on the part of the ring that the pickup reads (width = pickup width)
-export function footprint(m,col,gain=.5){const c=new T.Color(col).multiplyScalar(gain),o=m.onBeforeCompile;m.onBeforeCompile=(q,R)=>{o?.call(m,q,R);q.uniforms.pw=U.pw;q.uniforms.fc={value:c};q.vertexShader='varying vec3 fW;\n'+q.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 fw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nfw=instanceMatrix*fw;\n#endif\nfW=(modelMatrix*fw).xyz;');
-  q.fragmentShader='varying vec3 fW;uniform float pw;uniform vec3 fc;\n'+q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fc*exp(-.5*pow(atan(fW.x,fW.z)/max(pw,.012),2.));')};m.customProgramCacheKey=()=>'fp'+(o?1:0);return m}
+export function footprint(m,col,gain=.5){const c=new T.Color(col).multiplyScalar(gain),o=m.onBeforeCompile;m.onBeforeCompile=(q,R)=>{o?.call(m,q,R);q.uniforms.M=U.M;q.uniforms.ma=U.ma;q.uniforms.fc={value:c};q.vertexShader='varying vec3 fW;\n'+q.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 fw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nfw=instanceMatrix*fw;\n#endif\nfW=(modelMatrix*fw).xyz;');
+  q.fragmentShader='varying vec3 fW;uniform sampler2D M;uniform float ma;uniform vec3 fc;\n'+q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat fm=texelFetch(M,ivec2(int(fract(atan(fW.x,fW.z)/6.28318530718)*360.),0),0).r;totalEmissiveRadiance+=fc*fm*fm*ma;')};m.customProgramCacheKey=()=>'fp'+(o?1:0);return m}
 export const cable=(pts,rad,mat)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),60,rad,10),mat);
 // lens: depth of field, glare, tone curve of film, vignette, fine grain
 export class Lens{constructor(R){this.R=R;this.u={A:{value:null},D:{value:null},res:{value:new T.Vector2()},nf:{value:new T.Vector2(.1,60)},fo:{value:6},ap:{value:1},mx:{value:12},gl:{value:.05},t:{value:0},ex:{value:1},sat:{value:1.08}};

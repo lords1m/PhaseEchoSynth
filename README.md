@@ -19,6 +19,11 @@ Each control changes the part of the scene that does the same function.
 | Pickup width | microphone head | length of the monitor | size of the moon | microphone head |
 | Output level | meter, knob, lamp | meter, knob, lamp | light of the moon | meter, knob, lamp |
 
+| Kick shape | curve of the beads after a kick | which particles become fast and slow | curve of the ice after a kick | curve of the pins after a kick |
+| Pickup shape | copper contour in the liquid ring | copper contour around the ring | orange contour at the edge | copper contour between the pins |
+
+**Kick shape** is the force curve for one turn of the ring. **Pickup shape** is the contour that reads the density all around the ring. Select a shape or draw it. For the pickup you can also open a sound file: the program uses one period of its loudest part. The voice shapes are correct near A3, because the contour stays the same for all notes.
+
 When there is no sound, the scene shows a silent preview with the current settings. The pin picture includes diffusion only after the last kick.
 
 ## Melodies (MIDI)
@@ -47,6 +52,7 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | `src/kit.js` | Light, beads, glass, camera lens |
 | `src/scenes.js` | The four 3D scenes |
 | `src/notes.js` | Note for each control |
+| `src/shapes.js` | Kick shapes and pickup shapes |
 | `src/midi.js` | Reader for MIDI files |
 | `src/main.js`, `src/style.css` | 2D controls |
 
