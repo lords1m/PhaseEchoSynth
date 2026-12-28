@@ -1,4 +1,4 @@
-// npm run build → dist/index.html (one file) and dist/info.html and dist/proto.html (prototype). npm run dev → http://localhost:5173 with a new build after each change.
+// npm run build → dist/index.html (one file) and dist/info.html and dist/swarm.html (second synthesizer). npm run dev → http://localhost:5173 with a new build after each change.
 import {build,context} from 'esbuild';import fs from 'node:fs';import http from 'node:http';
 // the fonts are in the page: no request to other servers
 const FONTS=[['archivo','Archivo'],['barlow-semi-condensed','Barlow Semi Condensed'],['jost','Jost'],['outfit','Outfit']];
@@ -9,6 +9,6 @@ const info=()=>{const src=fs.readdirSync('src').filter(f=>f.endsWith('.js')).map
   fs.writeFileSync('dist/info.html',fs.readFileSync('src/info.html','utf8').replace(/<!--if (no )?(.+?)-->([\s\S]*?)<!--end-->/g,(_,no,name,t)=>src.includes(name)!==!!no?t:'').replace('/*FONTS*/',()=>fonts(FONTS.filter(f=>/Archivo|Jost/.test(f[1])))))};
 const out={name:'page',setup(b){b.onEnd(r=>{if(r.errors.length)return;fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/index.html',page(r.outputFiles[0].text));info();console.log('dist/index.html',(fs.statSync('dist/index.html').size/1024|0)+' KB')})}};
 const o={entryPoints:['src/main.js'],bundle:true,format:'esm',write:false,target:'es2022',minifyWhitespace:true,legalComments:'inline',plugins:[out],loader:{'.hdr':'binary','.mid':'binary','.webp':'dataurl'}};
-const proto={name:'proto',setup(b){b.onEnd(r=>{if(r.errors.length)return;fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/proto.html',fs.readFileSync('src/proto.html','utf8').replace('/*FONTS*/',()=>fonts(FONTS.filter(f=>/Archivo|Jost/.test(f[1])))).replace('/*JS*/',()=>r.outputFiles[0].text.replace(/<\/script/g,'<\\/script')))})}};
-const o2={...o,entryPoints:['src/proto.js'],plugins:[proto]};
-if(process.argv.includes('--dev')){for(const x of[o,o2]){const c=await context(x);await c.watch()}http.createServer((q,s)=>{const i=/^\/(info|proto)\.html(\?|$)/.exec(q.url)?.[1];if(i==='info')info();s.setHeader('content-type','text/html; charset=utf-8');s.end(fs.readFileSync(`dist/${i||'index'}.html`))}).listen(5173,()=>console.log('http://localhost:5173'))}else await Promise.all([build(o),build(o2)]);
+const swarm={name:'swarm',setup(b){b.onEnd(r=>{if(r.errors.length)return;fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/swarm.html',fs.readFileSync('src/swarm.html','utf8').replace('/*FONTS*/',()=>fonts(FONTS.filter(f=>/Barlow/.test(f[1])))).replace('/*JS*/',()=>r.outputFiles[0].text.replace(/<\/script/g,'<\\/script')))})}};
+const o2={...o,entryPoints:['src/swarm.js'],plugins:[swarm]};
+if(process.argv.includes('--dev')){for(const x of[o,o2]){const c=await context(x);await c.watch()}http.createServer((q,s)=>{const i=/^\/(info|swarm)\.html(\?|$)/.exec(q.url)?.[1];if(i==='info')info();s.setHeader('content-type','text/html; charset=utf-8');s.end(fs.readFileSync(`dist/${i||'index'}.html`))}).listen(5173,()=>console.log('http://localhost:5173'))}else await Promise.all([build(o),build(o2)]);

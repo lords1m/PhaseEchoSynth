@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Swarm: eight rings that play each other</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>/*FONTS*/
+:root{--bg:#1b1117;--ink:#f4eadf;--soft:#c0aca8;--line:#54404a;--pad:#2a1b24;--slow:#ff9d52;--fast:#74d3c4;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Barlow Semi Condensed",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}button,select{background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}select{background:var(--bg);width:100%;padding:0 8px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}[hidden]{display:none!important}
+h1,h2,p{margin:0}h1{font-size:24px;font-weight:700}h2{font-size:18px;font-weight:700}a{color:inherit;text-underline-offset:.2em}output{font-variant-numeric:tabular-nums}
+nav{display:flex;flex-wrap:wrap;gap:0 20px;align-items:center;padding:6px max(14px,1.6vw)}nav h1{margin-right:auto}nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.page{display:grid;gap:18px 28px;padding:0 max(14px,1.6vw) 40px}
+#cv{display:block;width:100%;height:46vh;min-height:300px;cursor:pointer;touch-action:pan-y}.view{position:relative}#state{position:absolute;right:12px;top:8px;font-weight:600}#say{min-height:1.4em}#say:empty{display:none}
+.play{display:grid;gap:14px;align-content:start}
+#pads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.pad{position:relative;overflow:hidden;height:72px;padding:0;background:var(--pad);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;line-height:1.2}.pad i{position:absolute;inset:auto 0 0;height:100%;transform-origin:bottom;transform:scaleY(0);background:#a4501a}.pad b,.pad small{position:relative;display:block}.pad b{font-size:20px}.pad small{font-size:14px}.pad.down{border-color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#play{background:var(--slow);color:#24130a;border-color:var(--slow);font-weight:700;min-width:92px}#preset{width:auto;max-width:210px}.num{display:flex;gap:6px;align-items:center}.num input{width:56px;min-height:44px;text-align:center;background:none;border:1px solid var(--line);border-radius:4px;appearance:textfield;-moz-appearance:textfield}.num input::-webkit-inner-spin-button{display:none}.num button{width:44px;padding:0;font-size:20px}.num output{min-width:34px;text-align:center;font-weight:600}
+#grid{display:grid;grid-template-columns:2.6em repeat(16,minmax(0,1fr));gap:3px;align-items:center}#grid span{font-weight:600;font-size:15px}#grid button{min-height:28px;height:28px;padding:0;border:0;border-radius:3px;background:var(--pad);font-size:13px;line-height:28px;color:#24130a;font-weight:700}#grid button:nth-child(17n+2),#grid button:nth-child(17n+6),#grid button:nth-child(17n+10),#grid button:nth-child(17n+14){background:#3a2832}#grid button.on{background:var(--slow)}#grid button.soft{background:#b8703d}#grid button.now{box-shadow:inset 0 0 0 2px var(--ink)}.song #grid{opacity:.35}
+.ctl{display:grid;gap:22px 28px;align-content:start}section{display:grid;gap:4px;align-content:start}section h2{padding-bottom:4px}
+label.c{display:grid;grid-template-columns:7.6em minmax(0,1fr) 4.8em;gap:10px;align-items:center;min-height:36px}label.c output{text-align:right}label.c select{grid-column:2/4}input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--slow)}
+.wave{display:grid;gap:4px}.wave canvas{display:block;width:100%;height:76px;background:var(--pad);border-radius:4px;touch-action:none;cursor:crosshair}.waves{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#msg{position:fixed;z-index:7;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 16px;background:var(--ink);color:var(--bg);border-radius:4px}
+@media (min-width:1000px){.page{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.play{position:sticky;top:0;align-self:start}.ctl{grid-template-columns:1fr 1fr}.wide{grid-column:1/3}#cv{height:min(46vh,calc(100vh - 530px))}.ctl label.c{grid-template-columns:6.4em minmax(0,1fr) 4.2em}}
+@media (min-width:640px) and (max-width:999px){.ctl{grid-template-columns:1fr 1fr}.wide{grid-column:1/3}}
+@media (max-width:639px){.pad{height:64px}.pad b{font-size:17px}#pads{gap:4px}#grid{gap:2px;grid-template-columns:2.2em repeat(16,minmax(0,1fr))}#grid button{border-radius:2px;height:34px}nav{gap:0 14px}nav h1{width:100%}}
+</style></head><body>
+<!-- Light and textures: Poly Haven (CC0). 3D: three.js (MIT). Clair de lune: performance from the MAESTRO dataset v3.0.0 (Google Magenta), excerpt with added MPE data, CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/ -->
+<nav><h1>Swarm</h1><a href="index.html">Nachhall-Ring</a><a id="info" href="info.html?from=swarm">Info</a></nav>
+<div class="page"><div class="play">
+<div class="view"><canvas id="cv" role="img" aria-label="Eight rings of glowing particles. Click a ring to kick it, drag to turn the view."></canvas><output id="state"></output></div>
+<p id="say" aria-live="polite"></p>
+<div id="pads" role="group" aria-label="Eight rings"></div>
+<div class="bar"><button id="play">Start</button><select id="preset" aria-label="Pattern or melody"></select><label class="num">Tempo <input id="bpm" type="number" min="20" max="180" inputmode="numeric"></label><div class="num"><button id="dn" aria-label="Decrease the pitch">−</button><output id="root"></output><button id="up" aria-label="Increase the pitch">+</button></div><button id="latch" aria-pressed="false">Latch</button><button id="midi">Connect MIDI keyboard</button><button id="clear">Clear steps</button></div>
+<div id="grid" role="group" aria-label="Steps: 8 rings, 16 steps"></div>
+</div><div class="ctl" id="ctl"></div></div>
+<input id="file" type="file" accept=".mid,.midi,audio/midi" hidden><input id="snd" type="file" accept="audio/*" hidden><p id="msg" role="alert" hidden></p>
+<script type="module">/*JS*/</script></body></html>

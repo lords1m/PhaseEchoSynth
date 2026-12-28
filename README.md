@@ -4,7 +4,7 @@ Four designs for the Nachhall-Ring synthesizer (phase echo synthesis). The 3D sc
 
 - `npm install`
 - `npm run dev`: opens a server on http://localhost:5173 and builds again after each change
-- `npm run build`: writes `dist/index.html` (one file, no server necessary) and `dist/info.html` (info page)
+- `npm run build`: writes `dist/index.html` (one file, no server necessary), `dist/swarm.html` (second synthesizer) and `dist/info.html` (info page)
 
 ## Controls and picture
 
@@ -62,19 +62,28 @@ The reader uses MPE when the file has the MPE configuration message. The pressur
 
 **Clair de lune** is a recorded piano performance (notes, velocity, pedal) from the [MAESTRO dataset v3.0.0](https://magenta.tensorflow.org/datasets/maestro) by Google Magenta, licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The file `midi/debussy-clair-de-lune.mid` is an excerpt with added MPE data and has the same licence: no commercial use. `scripts/make-clair-de-lune.mjs` makes it again from the original file.
 
-## Prototype: feedback, coupling, interaction
+## Second synthesizer: Swarm
 
-`proto.html` is a separate page with eight rings and its own engine (`src/live.js`). It does not change the synthesizer. The synthesizer calculates a state only when a kick comes; the prototype moves up to 4096 particles for each ring in steps of 64 samples, so forces can act all the time.
+`swarm.html` is a separate synthesizer with eight rings and its own engine (`src/live.js`). The first synthesizer calculates a state only when a kick comes. Swarm moves up to 4096 particles for each ring in steps of 64 samples, so forces can act all the time.
 
 | Force | Function |
 |---|---|
 | Feedback | The pickup drives a kicker on the same ring. The position of the kicker decides if the tone grows (near 0°) or gets weaker (near 180°). |
 | Coupling | A partial of one ring moves the partials of other rings that have almost the same frequency (difference below 80 Hz). |
-| Interaction | The particles attract or repel each other. |
+| Repel / attract | The particles of a ring repel or attract each other. |
 
-The amounts are multiples of the threshold 2σ² (σ: speed spread in rad/s). With an attraction above 1 ×, the particles form clumps and a tone holds itself. A ring sleeps until a kick or a coupled ring moves it. **Cooling** pulls the speeds back to the speed spread, so a tone can continue. A motor holds the mean speed of each ring, so the feedback does not move the pitch.
+The amounts are multiples of the threshold 2σ² (σ: speed spread in rad/s). With an attraction above 1 ×, the particles form clumps and a tone holds itself. **Cooling** pulls the speeds back to the speed spread. A motor holds the mean speed of each ring, so the feedback does not move the pitch. A ring sleeps until a kick or a coupled ring moves it.
 
-`npm test` compares the engine with the theory (threshold, damping, coupling). The number of particles depends on the speed of the computer.
+- **Steps**: 8 rings and 16 steps. A click changes a step: strong, soft, empty. A new step uses the **Kick number**.
+- **Note length**: after this time the forces stop and the tone fades. With 0 (endless) the tone stays as long as the forces hold it.
+- **Latch**: pads and MIDI keys hold their tone after you release them.
+- **Melodies**: the same MIDI files as the first synthesizer, or your own file; eight voices, sustain pedal, pitch bend and MPE.
+- **Connect MIDI keyboard**: velocity, pitch bend (2 semitones) and sustain pedal. Safari has no Web MIDI.
+- **Kick shape**, **Pickup shape**, **Partials**, **Speed groups** and **Drift rate** have the same function as in the first synthesizer. The feedback uses the pickup shape too.
+
+In the scene, the steel arm carries the pickups and the copper arm the kickers. Arcs of light show the exchange between two rings. The particles above a ring are fast (green), the particles below are slow (orange).
+
+`npm test` compares the engine with the theory and checks all patterns. `node scripts/test-swarm.mjs 0` prints the level of pattern 0 for each second. The number of particles depends on the speed of the computer.
 
 ## GitHub Pages
 
@@ -96,8 +105,9 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | `src/shapes.js` | Kick shapes, pickup shapes and partials |
 | `src/midi.js` | Reader for MIDI files |
 | `src/main.js`, `src/style.css` | 2D controls |
-| `src/live.js` | Engine of the prototype |
-| `src/proto.js`, `src/proto.html` | Page of the prototype |
+| `src/live.js` | Engine of Swarm (particles in small steps) |
+| `src/swarm.js`, `src/swarm.html` | Page of Swarm |
+| `src/swarm-scene.js`, `src/swarm-presets.js` | 3D scene and patterns of Swarm |
 | `src/info.html` | Info page in German and English |
 
 Sources: light and textures from Poly Haven (CC0): studio_small_03, small_hangar_01, brown_photostudio_02, black_walnut_veneer_01, concrete_floor_worn_001, blue_metal_plate. Planet map: NASA/JPL/Space Science Institute, PIA07782. Moon map: NASA Scientific Visualization Studio (LROC). 3D library: three.js (MIT). Fonts: Archivo, Barlow Semi Condensed, Jost, Outfit (SIL Open Font License 1.1).

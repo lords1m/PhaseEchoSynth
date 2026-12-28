@@ -1,7 +1,6 @@
 // Reader for Standard MIDI Files: notes in beats, with voices for the rings of the engine
 let ids=0;
-const VOICES=12;
-export function readMidi(u8,name=''){const d=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);let p=0;const str=n=>{let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(d.getUint8(p++));return s},vl=()=>{let v=0,b;do{b=d.getUint8(p++);v=v<<7|b&127}while(b&128);return v};
+export function readMidi(u8,name='',VOICES=12){const d=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);let p=0;const str=n=>{let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(d.getUint8(p++));return s},vl=()=>{let v=0,b;do{b=d.getUint8(p++);v=v<<7|b&127}while(b&128);return v};
   if(str(4)!=='MThd')throw Error('This is not a MIDI file.');const hl=d.getUint32(p);p+=4;const h0=p;p+=2;const nt=d.getUint16(p);p+=2;const div=d.getUint16(p);p=h0+hl;if(div&0x8000)throw Error('This MIDI file uses SMPTE time.');
   const notes=[],tempo=[],msgs=[];let title='',sig=4,end=0;
   for(let k=0;k<nt&&p<d.byteLength-8;k++){const id=str(4),L=d.getUint32(p);p+=4;const e=p+L;if(id!=='MTrk'){p=e;continue}let t=0,st=0;

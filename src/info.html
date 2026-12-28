@@ -73,7 +73,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </div></div>
 <div class="wrap cols">
 <nav class="toc" aria-label="Inhalt"><ol>
-<li><a href="#de-steps">5 Schritte</a></li><li><a href="#de-echo">Echo</a></li><li><a href="#de-controls">Regler</a></li><li><a href="#de-shapes">Formen</a></li><li><a href="#de-picture">Bild</a></li><li><a href="#de-math">Physik und Mathematik</a></li><li><a href="#de-try">Ausprobieren</a></li><li><a href="#de-limits">Grenzen</a></li>
+<li><a href="#de-steps">5 Schritte</a></li><li><a href="#de-echo">Echo</a></li><li><a href="#de-controls">Regler</a></li><li><a href="#de-shapes">Formen</a></li><li><a href="#de-picture">Bild</a></li><li><a href="#de-math">Physik und Mathematik</a></li><li><a href="#de-try">Ausprobieren</a></li><li><a href="#de-swarm">Swarm</a></li><li><a href="#de-limits">Grenzen</a></li>
 </ol></nav>
 <div>
 
@@ -209,9 +209,26 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <ol class="try"><li>Wähle das Muster <b lang="en">Talking ring</b>.</li><li>Drücke 12-mal auf <b>+</b>. Die Tonhöhe ist jetzt A3.</li><li>Stelle <b lang="en">Pickup shape</b> auf <b lang="en">Voice O</b> und danach auf <b lang="en">Voice I</b>. Vergleiche die Vokale.</li></ol><!--end-->
 </section>
 
+<section id="de-swarm">
+<h2>Der zweite Synthesizer: <span lang="en">Swarm</span></h2>
+<p><a href="swarm.html"><span lang="en">Swarm</span></a> hat acht Ringe. Im ersten Synthesizer ändert nur ein Stoß die Geschwindigkeiten. In <span lang="en">Swarm</span> wirken die ganze Zeit Kräfte. Deshalb kann ein Ton stehen bleiben, von selbst wachsen oder andere Ringe mitnehmen.</p>
+<table class="ctl"><thead><tr><th scope="col">Regler</th><th scope="col">Vorgang im Ring</th><th scope="col">Wirkung auf den Klang</th></tr></thead><tbody>
+<tr><th scope="row"><b lang="en">Feedback</b><span>0–5 ×</span></th><td data-h="Vorgang im Ring">Der Abnehmer steuert einen Stoßgeber am selben Ring.</td><td data-h="Wirkung auf den Klang">Der Ton erhält sich selbst.</td></tr>
+<tr><th scope="row"><b lang="en">Kicker position</b><span>0–360°</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt den Winkel zwischen Abnehmer und Stoßgeber.</td><td data-h="Wirkung auf den Klang">Nahe 0° wächst der Ton, nahe 180° wird er gedämpft.</td></tr>
+<tr><th scope="row"><b lang="en">Delay</b><span>0–1 s</span></th><td data-h="Vorgang im Ring">Der Stoßgeber nutzt das Signal von früher.</td><td data-h="Wirkung auf den Klang">Der Ton wächst anders und kann pulsieren.</td></tr>
+<tr><th scope="row"><b lang="en">Coupling</b><span>0–5 ×</span></th><td data-h="Vorgang im Ring">Ein Teilton bewegt andere Ringe, die einen Teilton mit fast gleicher Frequenz haben.</td><td data-h="Wirkung auf den Klang">Andere Ringe klingen mit. Bei hohen Werten halten sich die Ringe gegenseitig.</td></tr>
+<tr><th scope="row"><b lang="en">Repel / attract</b><span>−20 bis 3 ×</span></th><td data-h="Vorgang im Ring">Die Teilchen stoßen sich ab oder ziehen sich an.</td><td data-h="Wirkung auf den Klang">Abstoßung lässt den Ton pulsieren. Ab 1 × Anziehung bilden die Teilchen einen Klumpen, und der Ton bleibt.</td></tr>
+<tr><th scope="row"><b lang="en">Cooling</b><span>0–3 /s</span></th><td data-h="Vorgang im Ring">Die Geschwindigkeiten gehen zur eingestellten Streuung zurück.</td><td data-h="Wirkung auf den Klang">Der Ton kommt nach einem starken Stoß schneller zurück.</td></tr>
+<tr><th scope="row"><b lang="en">Note length</b><span>0–16 Schritte</span></th><td data-h="Vorgang im Ring">Nach dieser Zeit enden die Kräfte.</td><td data-h="Wirkung auf den Klang">Der Ton klingt aus. Bei 0 endet er nicht von selbst.</td></tr>
+</tbody></table>
+<p>Die Einheit × ist die Schwelle, ab der Teilchen mit Anziehung von selbst klumpen. Sie steigt mit <b lang="en">Speed spread</b>. Ein größerer Wert macht außerdem alle Vorgänge schneller.</p>
+<h3>Probiere es aus</h3>
+<ol class="try"><li>Wähle in <span lang="en">Swarm</span> das Muster <b lang="en">First light</b>. Warte, bis der Ton steht.</li><li>Stelle <b lang="en">Kicker position</b> auf 180°. Der Ton wird leiser.</li><li>Wähle das Muster <b lang="en">Choir</b>. Nur Ring 1 bekommt einen Stoß, die anderen Ringe kommen dazu.</li><li>Stelle <b lang="en">Coupling</b> auf 0. Der Akkord verschwindet.</li></ol>
+</section>
+
 <section id="de-limits">
 <h2>Grenzen</h2>
-<p>Das Modell ist eine Rechnung, kein echtes Gerät. Die Teilchen beeinflussen sich nicht gegenseitig.</p>
+<p>Das Modell ist eine Rechnung, kein echtes Gerät. Im ersten Synthesizer beeinflussen sich die Teilchen nicht gegenseitig. In <span lang="en">Swarm</span> rauschen sehr leise Teiltöne, weil die Zahl der Teilchen begrenzt ist. Das Programm blendet sie deshalb aus.</p>
 </section>
 </div></div>
 </main>
@@ -224,7 +241,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </div></div>
 <div class="wrap cols">
 <nav class="toc" aria-label="Contents"><ol>
-<li><a href="#en-steps">5 steps</a></li><li><a href="#en-echo">Echo</a></li><li><a href="#en-controls">Controls</a></li><li><a href="#en-shapes">Shapes</a></li><li><a href="#en-picture">Picture</a></li><li><a href="#en-math">Physics and mathematics</a></li><li><a href="#en-try">Try it</a></li><li><a href="#en-limits">Limits</a></li>
+<li><a href="#en-steps">5 steps</a></li><li><a href="#en-echo">Echo</a></li><li><a href="#en-controls">Controls</a></li><li><a href="#en-shapes">Shapes</a></li><li><a href="#en-picture">Picture</a></li><li><a href="#en-math">Physics and mathematics</a></li><li><a href="#en-try">Try it</a></li><li><a href="#en-swarm">Swarm</a></li><li><a href="#en-limits">Limits</a></li>
 </ol></nav>
 <div>
 
@@ -360,9 +377,26 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <ol class="try"><li>Select the pattern <b>Talking ring</b>.</li><li>Press <b>+</b> 12 times. The pitch is now A3.</li><li>Set <b>Pickup shape</b> to <b>Voice O</b> and then to <b>Voice I</b>. Compare the vowels.</li></ol><!--end-->
 </section>
 
+<section id="en-swarm">
+<h2>The second synthesizer: Swarm</h2>
+<p><a href="swarm.html">Swarm</a> has eight rings. In the first synthesizer, only a kick changes the speeds. In Swarm, forces act all the time. Therefore a tone can stay, grow without help, or move other rings.</p>
+<table class="ctl"><thead><tr><th scope="col">Control</th><th scope="col">What happens in the ring</th><th scope="col">Effect on the sound</th></tr></thead><tbody>
+<tr><th scope="row"><b lang="en">Feedback</b><span>0–5 ×</span></th><td data-h="What happens in the ring">The pickup drives a kicker on the same ring.</td><td data-h="Effect on the sound">The tone holds itself.</td></tr>
+<tr><th scope="row"><b lang="en">Kicker position</b><span>0–360°</span></th><td data-h="What happens in the ring">The control sets the angle between the pickup and the kicker.</td><td data-h="Effect on the sound">Near 0° the tone grows, near 180° it is damped.</td></tr>
+<tr><th scope="row"><b lang="en">Delay</b><span>0–1 s</span></th><td data-h="What happens in the ring">The kicker uses an earlier signal.</td><td data-h="Effect on the sound">The tone grows in a different way and can pulse.</td></tr>
+<tr><th scope="row"><b lang="en">Coupling</b><span>0–5 ×</span></th><td data-h="What happens in the ring">A partial moves other rings that have a partial with almost the same frequency.</td><td data-h="Effect on the sound">Other rings sound too. With high values, the rings hold each other.</td></tr>
+<tr><th scope="row"><b lang="en">Repel / attract</b><span>−20 to 3 ×</span></th><td data-h="What happens in the ring">The particles repel or attract each other.</td><td data-h="Effect on the sound">Repulsion makes the tone pulse. From 1 × attraction, the particles form a clump and the tone stays.</td></tr>
+<tr><th scope="row"><b lang="en">Cooling</b><span>0–3 /s</span></th><td data-h="What happens in the ring">The speeds go back to the speed spread that you set.</td><td data-h="Effect on the sound">The tone comes back faster after a strong kick.</td></tr>
+<tr><th scope="row"><b lang="en">Note length</b><span>0–16 steps</span></th><td data-h="What happens in the ring">After this time the forces stop.</td><td data-h="Effect on the sound">The tone fades. With 0 it does not end by itself.</td></tr>
+</tbody></table>
+<p>The unit × is the threshold from which attracting particles clump without help. It increases with <b>Speed spread</b>. A larger value also makes all processes faster.</p>
+<h3>Try it</h3>
+<ol class="try"><li>Select the pattern <b>First light</b> in Swarm. Wait until the tone is steady.</li><li>Set <b>Kicker position</b> to 180°. The tone gets quieter.</li><li>Select the pattern <b>Choir</b>. Only ring 1 gets a kick, and the other rings join.</li><li>Set <b>Coupling</b> to 0. The chord goes away.</li></ol>
+</section>
+
 <section id="en-limits">
 <h2>Limits</h2>
-<p>The model is a calculation, not a real device. The particles have no effect on each other.</p>
+<p>The model is a calculation, not a real device. In the first synthesizer, the particles have no effect on each other. In Swarm, very quiet partials are noisy because the number of particles is limited. Therefore the program mutes them.</p>
 </section>
 </div></div>
 </main>
@@ -377,5 +411,5 @@ set(hash()||(navigator.languages||[navigator.language]).map(l=>l.slice(0,2).toLo
 document.querySelector('.lang').onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();set(a.lang);history.replaceState(null,'','#'+a.lang)};
 addEventListener('hashchange',()=>{const l=hash();if(l&&l!==cur){set(l);document.getElementById(location.hash.slice(1))?.scrollIntoView()}});
 // back to the design from which the reader comes
-const from=new URLSearchParams(location.search).get('from');if(/^(glass|accel|orbit|pins)$/.test(from))document.getElementById('back').href='index.html#'+from;
+const from=new URLSearchParams(location.search).get('from');if(/^(glass|accel|orbit|pins)$/.test(from))document.getElementById('back').href='index.html#'+from;else if(from==='swarm')document.getElementById('back').href='swarm.html';
 </script></body></html>
