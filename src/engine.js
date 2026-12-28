@@ -51,11 +51,14 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
   const groups=()=>P.num>1&&P.gap?Array.from({length:P.num},(_,j)=>(j-(P.num-1)/2)*P.gap):null,HR=Float64Array.from({length:H+1},(_,h)=>h);
   const early=r=>(P.form?P.form.hold:1.2)/Math.max(3,r.A);
   const rings=new Map(),cache=new Map();let now=0,ids=0,seq=null,song=null,env=0,lvl=0,slow=0,log=[],later=[];
-  const ring=n=>{let r=rings.get(n);if(!r)rings.set(n,r={n,f:110,s:0,al:1,hs:0,held:0,A:1,sum:0,tab:null,next:null,pend:[],xf:0,on:0,cr:new Float64Array(H+1),ci:new Float64Array(H+1),dr:new Float64Array(H+1),di:new Float64Array(H+1),lfo:0,fresh:1,U:0,zr:new Float64Array(H+1).fill(1),zi:new Float64Array(H+1),wr:new Float64Array(H+1),wi:new Float64Array(H+1),br:new Float64Array(H+1),bi:new Float64Array(H+1),tf:0,tp:-1,R:HR});return r};
+  const ring=n=>{let r=rings.get(n);if(!r)rings.set(n,r={n,f:110,s:0,al:1,hs:0,held:0,A:1,sum:0,tab:null,next:null,pend:[],xf:0,on:0,cr:new Float64Array(H+1),ci:new Float64Array(H+1),dr:new Float64Array(H+1),di:new Float64Array(H+1),lfo:0,fresh:1,U:0,zr:new Float64Array(H+1).fill(1),zi:new Float64Array(H+1),wr:new Float64Array(H+1),wi:new Float64Array(H+1),br:new Float64Array(H+1),bi:new Float64Array(H+1),x:null,xi:0,x0:0,xs:1,pb:1,gain:1,tilt:0,tf:0,tp:-1,R:HR});return r};
   // rotation of each partial: angle per sample (w) and per block (b)
-  const turn=r=>{r.tf=r.f;r.tp=P.part?P.part.id:0;r.R=P.part?P.part.r:HR;for(let h=1;h<=H;h++){const a=TAU*r.f*r.R[h]/sr;r.wr[h]=Math.cos(a);r.wi[h]=-Math.sin(a);r.br[h]=Math.cos(a*SUB);r.bi[h]=-Math.sin(a*SUB)}};
+  const turn=r=>{r.tf=r.f*r.pb;r.tp=P.part?P.part.id:0;r.R=P.part?P.part.r:HR;for(let h=1;h<=H;h++){const a=TAU*r.tf*r.R[h]/sr;r.wr[h]=Math.cos(a);r.wi[h]=-Math.sin(a);r.br[h]=Math.cos(a*SUB);r.bi[h]=-Math.sin(a*SUB)}};
+  // note expression (MPE): x = [time in beats, bend in semitones, pressure 0..1 or -1, timbre 0..1, ...], xs = samples per beat
+  function express(r){const x=r.x,t=(now-r.x0)/r.xs;while(r.xi+4<x.length&&x[r.xi+4]<=t)r.xi+=4;const i=r.xi,b=x[i+1],g=x[i+2]<0?1:.45+1.1*x[i+2],k=(.5-x[i+3])*.09;
+    const pb=2**(b/12);if(Math.abs(pb-r.pb)>2e-4||(!b&&r.pb!==1))r.pb=pb;r.gain+=(g-r.gain)*.25;r.tilt+=(Math.max(-.01,k)-r.tilt)*.25}
   const wipes=(r,p)=>r.fresh||p.fresh||!r.tab||Math.abs(r.s)>=MEM,ck=(A,k)=>[A,k,P.temp,P.lor,P.forget,P.form?P.form.id:0,P.num>1&&P.gap?P.num+"x"+P.gap:0].join();
-  function hit(m,at,sq,again){const r=ring(m.ring);if(m.f&&!sq)r.f=m.f;const p={A:m.a*TAU,k:m.k||1,fresh:m.fresh,f:m.f,hold:m.hold?1:0,sq,skip:m.skip};
+  function hit(m,at,sq,again){const r=ring(m.ring);if(m.f&&!sq)r.f=m.f;const p={A:m.a*TAU,k:m.k||1,fresh:m.fresh,f:m.f,hold:m.hold?1:0,sq,skip:m.skip,x:m.x,xs:m.xs};
     if(at==null){at=now+(cache.has(ck(p.A,p.k))&&(p.fresh||wipes(r,p))?FAST:SLOW);
       if(r.next&&r.next.sq&&r.next.at>at){const X=r.next;job({undo:r.n});r.next=null;drop(X.T);r.sum=X.sum0;r.fresh=X.fr0;r.pend.unshift(X.p)}} // Live-Stoß kommt vor einem vorbestellten Schritt
     p.at=grid(at);p.song=m.song;r.pend.push(p);r.pend.sort((a,b)=>a.at-b.at);
@@ -78,12 +81,12 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
   function ask(r,p){ // Stoß beim Kernel bestellen; s läuft bis dahin genau auf einen Rasterpunkt
     const left=Math.max(SUB,p.at-now),wipe=wipes(r,p),fr0=r.fresh,sum0=r.sum,q=Math.round((r.s+r.al*left/sr)/D),keep=wipe?0:1-(1-P.keep)*Math.min(1,p.A/TAU/3),key=wipe?ck(p.A,p.k):'',hitc=key&&cache.get(key);
     if(wipe){r.fresh=0;r.sum=0}r.sum=r.sum*(keep>0?1:0)+p.A/p.k;const id=++ids;if(hitc){cache.delete(key);cache.set(key,hitc)}
-    r.next={id,T:hitc||{id,rows:0,ch:[],key},at:p.at,q,s0:r.s,t0:now,A:p.A,k:p.k,keep,wipe,f:p.f,hold:p.hold,sq:p.sq,p,lg:p.lg,sum0,fr0,u:groups(),sig:P.temp*TAU,gam:P.lor*TAU,form:P.form?P.form.id:0};
+    r.next={id,T:hitc||{id,rows:0,ch:[],key},at:p.at,q,s0:r.s,t0:now,A:p.A,k:p.k,keep,wipe,f:p.f,hold:p.hold,sq:p.sq,x:p.x,xs:p.xs,p,lg:p.lg,sum0,fr0,u:groups(),sig:P.temp*TAU,gam:P.lor*TAU,form:P.form?P.form.id:0};
     if(!(hitc&&p.skip))job({ring:r.n,id,q,A:p.A,k:p.k,keep,sig:r.next.sig,gam:r.next.gam,dif:P.forget,w:0,mute:!!hitc,wave:P.form?P.form.t:null,u:r.next.u})}
   function render(L,R){
     const len=L.length;L.fill(0);R.fill(0);
     if(seq)while(seq.at-LOOK<=now+len){const st=seq.steps[seq.i],i0=seq.steps.findIndex(s=>s&&s.k);if(st&&st.k)hit({ring:0,f:seq.f,k:st.k,a:st.a,fresh:P.rep&&(st.a>=2||seq.i===i0)},seq.at,1);ev({step:seq.i,at:seq.at-now});seq.at+=seq.len*sr;seq.i=(seq.i+1)%seq.steps.length}
-    if(song)for(let g=0;g<64;g++){const x=song.ev[song.i],at=song.t0+x.t/song.sp*sr;if(at-LOOK>now+len)break;hit({ring:x.ring,f:x.f,k:1,a:x.a,fresh:1,hold:1,skip:x.ring>0,song:1},Math.max(now,at),1);later.push({at:grid(at+x.d/song.sp*sr),rel:x.ring});ev({note:song.i,at:at-now});if(++song.i>=song.ev.length){song.i=0;song.t0+=song.len/song.sp*sr}}
+    if(song)for(let g=0;g<64;g++){const x=song.ev[song.i],at=song.t0+x.t/song.sp*sr;if(at-LOOK>now+len)break;hit({ring:x.ring,x:x.x,xs:sr/song.sp,f:x.f,k:1,a:x.a,fresh:1,hold:1,skip:x.ring>0,song:1},Math.max(now,at),1);later.push({at:grid(at+x.d/song.sp*sr),rel:x.ring});ev({note:song.i,at:at-now});if(++song.i>=song.ev.length){song.i=0;song.t0+=song.len/song.sp*sr}}
     for(let o=0;o<len;o+=SUB){const n=Math.min(SUB,len-o),dt=n/sr;
       for(const r of rings.values()){
         if(!r.next&&r.pend.length&&r.pend[0].at-(r.pend[0].sq?LOOK:SLOW)<=now)ask(r,r.pend.shift());
@@ -93,6 +96,7 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
           else if(X.T.rows>=NEED){ // neuer Zustand ist da: umschalten
             const old=r.tab;r.tab=X;r.next=null;if(old)drop(old.T);if(X.f)r.f=X.f;if(X.hold)r.held=1;if(X.lg)X.lg.at=now;
             if(X.wipe){for(let h=1;h<=H;h++){const c=r.zr[h],q=r.zi[h],a=r.cr[h];r.cr[h]=a*c-r.ci[h]*q;r.ci[h]=a*q+r.ci[h]*c}r.zr.fill(1);r.zi.fill(0)}
+            r.x=X.x||null;r.xs=X.xs;r.x0=now;r.xi=0;r.pb=1;r.gain=r.x&&r.x[2]>=0?.45+1.1*r.x[2]:1;r.tilt=r.x?Math.max(-.01,(.5-r.x[3])*.09):0;
             r.s=0;r.U=X.u?X.u[X.u.length-1]:0;r.A=X.A;r.on=1;r.xf=1;r.al=P.flow;r.hs=0;r.lfo=0;
             ev({kick:r.n,id:X.id,q:X.q*D,A:X.A,k:X.k,keep:X.keep,wipe:X.wipe,n:now,sig:X.sig,gam:X.gam,f:r.f,form:X.form,u:X.u})}
           else r.s=X.q*D}
@@ -101,17 +105,18 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
           r.al+=(P.flow*(1-h)-r.al)*Math.min(1,dt/.02);r.hs+=((h?1:0)-r.hs)*Math.min(1,dt/.15);
           r.s=Math.max(-MEM,Math.min(MEM,r.s+r.al*dt));r.lfo+=dt}
         const s=r.s+r.hs*P.breath*.3*Math.min(.2,1.2/Math.max(3,r.A))*Math.sin(TAU*.7*r.lfo),as=Math.abs(s)/D,neg=s<0,tab=r.tab.T;
-        if(r.tf!==r.f||r.tp!==(P.part?P.part.id:0))turn(r);const side=(r.sum+r.U+4.5*P.temp*TAU+20*P.lor*TAU)/TAU,br=Math.cos(P.width),bi=Math.sin(P.width);
-        const G=P.mask&&P.mask.g,pq=Math.exp(-.5*P.pick**2),p2=pq*pq;let pw=1,pf=pq;let cb=1,sb=0;r.xf*=.8;const xf=r.xf>.02;
+        if(r.x&&!(now&112))express(r);
+        if(r.tf!==r.f*r.pb||r.tp!==(P.part?P.part.id:0))turn(r);const side=(r.sum+r.U+4.5*P.temp*TAU+20*P.lor*TAU)/TAU,br=Math.cos(P.width),bi=Math.sin(P.width);
+        const G=P.mask&&P.mask.g,pq=Math.exp(-.5*P.pick**2),p2=pq*pq;let pw=1,pf=pq;let cb=1,sb=0,lp=r.gain;const ld=r.tilt?Math.exp(-r.tilt):1;r.xf*=.8;const xf=r.xf>.02;
         for(let h=1;h<=H;h++){
-          const t=cb*br-sb*bi;sb=cb*bi+sb*br;cb=t;pw*=pf;pf*=p2;
+          const t=cb*br-sb*bi;sb=cb*bi+sb*br;cb=t;pw*=pf;pf*=p2;const amp=lp;lp*=ld;
           let tr=0,ti=0;const pos=h*as,i=pos|0;
-          if(r.f*r.R[h]+h*side<.46*sr&&i+2<tab.rows&&i+2<=J){const u=pos-i,c=(h-1)*4+(neg?2:0),i1=i+1,i2=i+2,im=i?i-1:1;
+          if(r.tf*r.R[h]+h*side<.46*sr&&i+2<tab.rows&&i+2<=J){const u=pos-i,c=(h-1)*4+(neg?2:0),i1=i+1,i2=i+2,im=i?i-1:1;
             const g=(a,d)=>{const b=tab.ch[a>>7];return b?b[(a&127)*320+c+d]:0};
             const a0=g(i,0),a1=g(i1,0),a2=g(i2,0),b0=g(i,1),b1=g(i1,1),b2=g(i2,1);let am=g(im,0),bm=g(im,1);
             if(!i){const b=tab.ch[0],k=320+(h-1)*4+(neg?0:2);am=b[k];bm=-b[k+1]}
             tr=a0+.5*u*(a1-am+u*(2*am-5*a0+4*a1-a2+u*(3*(a0-a1)+a2-am)));ti=b0+.5*u*(b1-bm+u*(2*bm-5*b0+4*b1-b2+u*(3*(b0-b1)+b2-bm)));
-            if(neg)ti=-ti;tr*=pw;ti*=pw;
+            if(neg)ti=-ti;tr*=pw*amp;ti*=pw*amp;
             if(G){const a=G[2*h],b=G[2*h+1],q=tr*a-ti*b;ti=tr*b+ti*a;tr=q}if(P.forget){const g=Math.exp(-P.forget*h*h*Math.abs(s)**3/3);tr*=g;ti*=g}}
           if(xf){if(r.xf===.8){r.dr[h]=r.cr[h]-tr;r.di[h]=r.ci[h]-ti}tr+=r.dr[h]*(r.xf-.02);ti+=r.di[h]*(r.xf-.02)}
           let cr=r.cr[h],ci=r.ci[h];r.cr[h]=tr;r.ci[h]=ti;

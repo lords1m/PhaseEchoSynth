@@ -4,7 +4,7 @@ import {mk,shape,part} from './sim.js';
 import {S,DEF,mf,push,send,run,kick,off,changed,tick,seqMsg,playing,bus,r,TAU} from './sim.js';
 import {NOTE} from './notes.js';
 import {readMidi} from './midi.js';import {cue} from './sim.js';
-import m1 from '../midi/bach-prelude-c.mid';import m2 from '../midi/beethoven-ode-to-joy.mid';import m3 from '../midi/greensleeves.mid';import m4 from '../midi/night-arpeggio.mid';import m5 from '../midi/low-pulse.mid';
+import m1 from '../midi/bach-prelude-c.mid';import m2 from '../midi/beethoven-ode-to-joy.mid';import m3 from '../midi/greensleeves.mid';import m4 from '../midi/night-arpeggio.mid';import m6 from '../midi/debussy-clair-de-lune.mid';import m5 from '../midi/low-pulse.mid';
 import {stage} from './scenes.js';
 const $=i=>document.getElementById(i),NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],note=f=>{const m=Math.round(69+12*Math.log2(f/440));return NN[m%12]+(Math.floor(m/12)-1)};
 const P=[['temp','Speed spread','σ',.1,4,v=>v.toFixed(2)+' Hz',1],['num','Speed groups','n',1,5,v=>v.toFixed(0)],['gap','Group spacing','Δ',0,4,v=>(v*v).toFixed(v&&v<1?2:v<3.16?1:0)+' Hz'],['forget','Diffusion','D',0,2,v=>(v*v).toFixed(2)],['flow','Drift rate','α',-1,2,v=>v.toFixed(2)+' ×'],['halt','Hold strength','',0,1,v=>Math.round(v*100)+' %'],['str','Partial shift','',0,1,v=>Math.round(v*100)+' %'],['pick','Pickup width','w',.2,12,v=>v.toFixed(1)+'°',1],['vol','Output level','',0,1,v=>Math.round(v*100)+' %']];
@@ -12,7 +12,7 @@ const parse=t=>{const a=Array(16).fill(null);t.split(' ').forEach(x=>{const[i,k,
 const PR=[['Quiet trigger',{},48,60,'0:1:3 3:7:0.9'],['Echo drum',{temp:2.2,pick:3.1},36,125,'0:1:9 2:2:1.7 8:1:9 10:2:1.7'],['Ghost interval',{temp:.35,pick:.4},33,75,'0:4:4 3:6:2'],['Cross pattern',{temp:.9,pick:1.5},45,112,'0:1:6 3:3:1.2 6:2:3 8:5:1.5 11:1:5 13:4:0.9'],['Hollow bass',{temp:.5,pick:1.6,form:'square',mask:'heads'},33,118,'0:1:5 3:1:1.4 4:1:5 7:2:3 10:1:5 12:1:2.4 14:3:3'],['Talking ring',{temp:.35,pick:.8,form:'saw',mask:'va'},45,96,'0:1:4 3:2:1.5 6:1:4 8:1:6 11:3:2 14:2:3'],
  ['Split rings',{temp:.14,pick:.6,num:4,gap:1.55},40,70,'0:1:5 6:2:1.6 8:1:3.2 13:3:1.2'],['Bell tower',{temp:.12,pick:.7,str:1,kind:'bell'},57,60,'0:1:3 4:1:2.2 6:2:3 8:1:4 11:1:2 13:3:2.4'],['Gongs',{temp:.12,pick:1,num:3,gap:.9,str:1,kind:'plate'},38,54,'0:1:4 6:1:2.2 8:2:3 12:1:5']];
 // melodies: MIDI file and sound settings
-const SOFT={temp:.12,halt:.9,pick:.6},MEL=[[m1,{...SOFT,temp:.16}],[m2,{temp:.4,halt:.97,pick:1.2}],[m3,{...SOFT,temp:.1,pick:.9}],[m4,{temp:.22,halt:.6,pick:.5}],[m5,{temp:.5,halt:.8,pick:.7}]].map(([b,p])=>({song:readMidi(b),p}));
+const SOFT={temp:.12,halt:.9,pick:.6},MEL=[[m1,{...SOFT,temp:.16}],[m6,{...SOFT,temp:.1,pick:.7}],[m2,{temp:.4,halt:.97,pick:1.2}],[m3,{...SOFT,temp:.1,pick:.9}],[m4,{temp:.22,halt:.6,pick:.5}],[m5,{temp:.5,halt:.8,pick:.7}]].map(([b,p])=>({song:readMidi(b),p}));
 const u0=(p,v)=>p[6]?Math.log(v/p[3])/Math.log(p[4]/p[3]):(v-p[3])/(p[4]-p[3]),v0=(p,u)=>p[6]?p[3]*(p[4]/p[3])**u:p[3]+u*(p[4]-p[3]);
 const arc=(cx,cy,r,a,b)=>{const p=t=>[cx+r*Math.sin(t),cy-r*Math.cos(t)].map(v=>v.toFixed(2));return`M${p(a)}A${r} ${r} 0 ${b-a>Math.PI?1:0} 1 ${p(b)}`};
 const A0=-2.36,A1=2.36;
