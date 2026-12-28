@@ -13,12 +13,12 @@ Each control changes the part of the scene that does the same function.
 | Control | Glass | Accelerator | Orbit | Pins |
 |---|---|---|---|---|
 | Speed spread | height of the bead band | thickness of the beam | width of the ice ring | area of the raised pins |
-| Speed groups | bands of beads | beams | rings of ice | circles of pins |
+| Speed groups | number of bead bands | number of beams | number of ice rings | number of pin circles |
 | Group spacing | space between the bands | space between the beams | space between the rings | space between the circles |
+| Partial shift | waves in the liquid change their form | bright parts of the beam change their form | peaks at the edge change their form | waves in the brass pins change their form |
 | Diffusion | beads spread, liquid becomes flat | beam becomes wider and even | ice spreads, edge becomes flat | brass pins become level |
 | Drift rate | beads move apart | fast (blue) and slow (orange) particles move apart | spiral winds | pattern winds |
 | Hold strength | two electromagnets | two jaws | two shepherd moons | two brake shoes |
-| Partial shift | peaks of the liquid change their form | bright parts change their form | peaks at the edge change their form | peaks of the brass pins change their form |
 | Pickup width | microphone head | length of the monitor | size of the moon | microphone head |
 | Output level | meter, knob, lamp | meter, knob, lamp | light of the moon | meter, knob, lamp |
 | Kick shape | curve of the beads after a kick | which particles become fast and slow | curve of the ice after a kick | curve of the pins after a kick |
@@ -26,9 +26,11 @@ Each control changes the part of the scene that does the same function.
 
 **Kick shape** is the force curve for one turn of the ring. **Pickup shape** is the contour that reads the density all around the ring. Select a shape or draw it. For the pickup you can also open a sound file: the program uses one period of its loudest part. The voice shapes are correct near A3, because the contour stays the same for all notes.
 
-**Speed groups** divides the particles into 1 to 5 groups. **Group spacing** is the difference in speed between two groups. The density comes back every 1/spacing seconds.
+**Speed groups** and **Group spacing** divide the particles into 2 to 5 clouds with different speeds. A small spacing makes beats, a large spacing makes a rough or metallic sound. The full pattern comes back after 1 / spacing seconds. One group is the same as a spacing of 0 Hz.
 
-**Partials** selects the body: stiff string, metal bar, metal plate, drumhead or bell. **Partial shift** moves the partials from the harmonic frequencies (0 %) to the frequencies of the body (100 %). The bell values are typical values. Above partial 12 they are an estimate.
+**Partial shift** moves the partials from the harmonic series (0 %) to the partials of a body (100 %). The ratios of the metal bar (free ends), the metal plate (supported edges, sides 1.4 : 1) and the drumhead come from their equations. The stiff string uses the inharmonicity B = 0.002. The bell uses typical values of a tuned church bell; above partial 12 they are an estimate. The strike note is the pitch, and the hum is one octave lower. The liquid, the light, the edge and the brass pins show the wave that the pickup reads. The beads, the beam, the ice and the steel pins show the particles.
+
+A pattern can use its own shapes. When you select a different pattern, your shapes come back.
 
 When there is no sound, the scene shows a silent preview with the current settings. The pin picture includes diffusion only after the last kick.
 
@@ -62,7 +64,7 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | `src/kit.js` | Light, beads, glass, camera lens |
 | `src/scenes.js` | The four 3D scenes |
 | `src/notes.js` | Note for each control |
-| `src/shapes.js` | Kick shapes, pickup shapes and partials of the bodies |
+| `src/shapes.js` | Kick shapes, pickup shapes and partials |
 | `src/midi.js` | Reader for MIDI files |
 | `src/main.js`, `src/style.css` | 2D controls |
 | `src/info.html` | Info page in German and English |

@@ -73,7 +73,6 @@ select option{color:#111;background:#fff}
 [data-d=orbit] #ui{grid-template:1fr auto/1fr 240px}[data-d=orbit] .dock{grid-column:1/-1}[data-d=orbit] .waves{grid-template-columns:1fr;align-content:center;padding-right:2vw}[data-d=orbit] #ui .waves{pointer-events:none}[data-d=orbit] #ui .wave{pointer-events:auto}
 [data-d=pins] .pan{gap:10px}[data-d=pins] .kn{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}[data-d=pins] .knob svg{width:64px}[data-d=pins] .knob span,[data-d=pins] .knob output{font-size:14px}[data-d=pins] .knob span{min-height:34px}[data-d=pins] .pad{height:84px}}
 @media (min-width:900px) and (min-aspect-ratio:1/1){.desk #preset{max-width:none;flex:1}.desk .go{min-width:84px}.desk .bar{flex-wrap:nowrap}.desk .bpm input{width:46px}}
-
 /* nine controls, three curve fields */
 #w-bars canvas{cursor:ew-resize}@media (max-width:599px){#w-bars{grid-column:1/-1}.fd{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 4px}}
 @media (min-width:600px){.waves{grid-template-columns:repeat(3,minmax(0,1fr))}}

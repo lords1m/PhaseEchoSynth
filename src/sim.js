@@ -6,15 +6,15 @@ const src0=f=>`const ${f.name}=${f};`; // keeps the name after the build
 export const S={temp:.55,lor:0,forget:0,flow:1,halt:.9,pick:1.1,vol:.8,width:.15,breath:.4,lift:.5,root:48,bpm:60,steps:Array(16).fill(null),preset:0,form:null,mask:null,num:1,gap:0,str:0,kind:'bell'};
 export const DEF={temp:.55,lor:0,forget:0,flow:1,halt:.9,pick:1.1,vol:.8,num:1,gap:0,str:0};
 export const mf=m=>440*2**((m-69)/12);
-// frequency ratios of the partials for the current body, null = harmonic
-let PT=null,pk0='';export const part=()=>{const k=S.str?S.kind+S.str:'';if(k!==pk0){pk0=k;const t=ratios(S.kind,S.str);PT=t&&{id:part.n=(part.n||0)+1,r:t}}return PT};
+// partials: table of frequency ratios, new only after a change
+let PT=null,pk0='';export const part=()=>{const k=S.str?S.kind+S.str:'';if(k!==pk0){pk0=k;const t=ratios(S.kind,S.str);PT=t&&{id:(part.n=(part.n||0)+1),r:t}}return PT};
 const pars=()=>({num:S.num,gap:S.gap**2*TAU,part:part(),temp:S.temp,lor:S.lor,forget:S.forget**2,flow:S.flow,halt:S.halt,pick:S.pick/57.2958,vol:S.vol,width:S.width,breath:S.breath,lift:S.lift,rep:1,keep:1,form:S.form&&{id:S.form.id,t:S.form.t,hold:S.form.hold},mask:S.mask&&{id:S.mask.id,g:S.mask.g}});
 // shapes: curves for the particles, contour of the pickup for the picture
 const WV=new Map();export const mk={v:new Float32Array(360),rev:0};let mw='';const cont=()=>{const k=(S.mask?S.mask.id:0)+'/'+S.pick;if(k===mw)return;mw=k;contour(S.mask,S.pick/57.2958,mk.v);mk.rev++};
 export function shape(kind,o){S[kind]=o;if(kind==='form'&&o)WV.set(o.id,o.w);push();changed(kind)}
 export const r={th:new Float32Array(NP),p:new Float32Array(NP),vw:{},ks:[],s:0,al:1,t:0,f:130.8,id:0,rng:25,rev:0,on:0,peak:0,rot:0,adv:0,rate:.5,kickAt:-1e9,sig:3.5,held:0,lev:0,db:-60,am:new Float32Array(VH+1),U:0,src:'P',n1:new Float32Array(NP),n2:new Float32Array(NP)};
 export const bus={step:()=>{},note:()=>{},say:()=>{}};
-// speed distribution (Gauss and Lorentz convolved), peak 1. gr = centres of the speed groups or null
+// speed distribution (Gauss and Lorentz convolved), peak 1
 const LU=new Map();
 function lut(sig,gam,gr){const key=sig.toFixed(4)+gam.toFixed(4)+(gr||'');if(LU.has(key))return LU.get(key);const n=2048,pm=gam?Math.max(6*sig,60*gam):6*sig,G=new Float32Array(n),gs=(n-1)/pm;
   if(!gam)for(let i=0;i<n;i++)G[i]=Math.exp(-.5*(i/gs/sig)**2);
@@ -27,11 +27,10 @@ export function f(th,p){let w=1,v=0;const ks=r.ks;th-=p*r.now;for(let i=ks.lengt
 const G8=[[-1.15,.32],[-.67,-1.15],[-.32,.67],[-.05,-.32],[.16,1.15],[.49,-.67],[.89,.05],[1.53,-.05]];
 export function fd(th,p,a,b){const D2=S.forget**2;if(D2<1e-4){let h=0;for(let e=0;e<4;e++)h+=f(th+(e&1?a:-a),p+(e&2?b:-b));return h/4}const q=Math.abs(r.now),k=Math.sqrt(2*D2*q),u=k*r.now;let h=0;for(let e=0;e<8;e++){const n=G8[e];h+=f(th-u*(.5*n[0]+.2887*n[1])+(e&1?a:-a),p-k*n[0]+(e&2?b:-b))}return h/8}
 export function cx(h,s){const v=r.vw[r.src+r.id]||r.old;if(!v)return[0,0];const x=Math.abs(h*s)/D,i=x|0;if(i>=J)return[0,0];const u=x-i,o=i*4*VH+(h-1)*4+(s<0?2:0),q=o+4*VH,g=Math.exp(-.5*(h*.012)**2-S.forget**2*h*h*Math.abs(s)**3/3);return[g*(v[o]+u*(v[q]-v[o])),g*(v[o+1]+u*(v[q+1]-v[o+1]))*(s<0?-1:1)]}
-// density ρ(θ), the same harmonics as the sound
+// density ρ(θ), the same harmonics as the sound. With shifted partials it is the wave that the pickup reads: each harmonic turns at its own rate r_h.
 export const NR=360,rho=new Float32Array(NR);
-function dens(s){rho.fill(1);let m=1;r.pw=0;const G=S.mask&&S.mask.g,pw=S.pick/57.2958,R=part()?.r;for(let h=1;h<=VH;h++){let[a,b]=cx(h,s);r.am[h]=Math.hypot(a,b)*Math.exp(-.5*(h*pw)**2)*(G?Math.hypot(G[2*h],G[2*h+1]):1);if(Math.abs(a)+Math.abs(b)<1e-3)continue;r.pw+=2*(a*a+b*b)*Math.exp(-((h*pw)**2))*(G?G[2*h]**2+G[2*h+1]**2:1);
-  if(R){const e=(R[h]-h)*r.adv,w=Math.exp(-.5*((R[h]-h)*r.rate/25)**2),c=Math.cos(e)*w,q=Math.sin(e)*w,t=a*c+b*q;b=b*c-a*q;a=t} // a shifted partial turns at its own rate; very fast ones are not visible
-  const c=Math.cos(h*TAU/NR),q=Math.sin(h*TAU/NR);let x=1,y=0;for(let i=0;i<NR;i++){rho[i]+=2*(a*x-b*y);const z=x*c-y*q;y=x*q+y*c;x=z}}for(let i=0;i<NR;i++){if(rho[i]<0)rho[i]=0;if(rho[i]>m)m=rho[i]}return m}
+function dens(s){rho.fill(1);let m=1;r.pw=0;const G=S.mask&&S.mask.g,pw=S.pick/57.2958,R=part()?.r;for(let h=1;h<=VH;h++){let[a,b]=cx(h,s);r.am[h]=Math.hypot(a,b)*Math.exp(-.5*(h*pw)**2)*(G?Math.hypot(G[2*h],G[2*h+1]):1);if(Math.abs(a)+Math.abs(b)<1e-3)continue;r.pw+=2*(a*a+b*b)*Math.exp(-((h*pw)**2))*(G?G[2*h]**2+G[2*h+1]**2:1);if(R){const e=(R[h]-h)*r.adv,w=Math.exp(-.5*((R[h]-h)*r.rate/25)**2),c=Math.cos(e)*w,q=Math.sin(e)*w,t=a*c+b*q;b=b*c-a*q;a=t} // very fast waves blur, as on a photo with 1/25 s
+    const c=Math.cos(h*TAU/NR),q=Math.sin(h*TAU/NR);let x=1,y=0;for(let i=0;i<NR;i++){rho[i]+=2*(a*x-b*y);const z=x*c-y*q;y=x*q+y*c;x=z}}for(let i=0;i<NR;i++){if(rho[i]<0)rho[i]=0;if(rho[i]>m)m=rho[i]}return m}
 // fixed sequence of numbers: the same kick gives the same picture
 const Q=[[],[],[],[],[]];for(let i=0;i<NP;i++){const a=(i+.5)*.7548776662%1,b=(i+.5)*.5698402910%1;Q[0].push(Math.sqrt(-2*Math.log(1-a))*Math.cos(TAU*b));Q[1].push((i+.5)*.4142135624%1);Q[2].push(Math.max(-20,Math.min(20,Math.tan(Math.PI*((i+.5)*.7320508076%1-.5)))));Q[3].push(TAU*(i*.61803398875%1));Q[4].push((i+.5)*.6457513111%1)}
 let nk=0;const G2=Q[0].map((_,i)=>Q[0][(i*7919+13)%NP]),noise=()=>{const o=(nk++*4099)%NP;for(let i=0;i<NP;i++){const j=(i+o)%NP;r.n1[i]=Q[0][(j*31)%NP];r.n2[i]=G2[j]}};noise();

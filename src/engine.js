@@ -2,7 +2,9 @@
    CFG         gemeinsames Raster
    makeKernel  rechnet nach jedem Stoß den neuen Zustand F_h(η) (läuft im Worker)
    makePlayer  liest den Zustand entlang η = h·s und summiert die Harmonischen (läuft im AudioWorklet)
-   Zustand: F_h(η) = <exp(−i(hθ + ηp))>. Freier Flug schiebt η um h·s, ein Stoß dreht nur Phasen. */
+   Zustand: F_h(η) = <exp(−i(hθ + ηp))>. Freier Flug schiebt η um h·s, ein Stoß dreht nur Phasen.
+   Gruppen: Der Anfangszustand ist eine Summe gleicher Wolken bei den Geschwindigkeiten ±u_j, also F_0(η) · Mittel(cos u_j η).
+   Teiltöne: Harmonische h dreht beim Lesen mit f·r_h statt f·h (r_h = h ist harmonisch). */
 function CFG(){return{N:256,B:85,J:2000,D:.002,H:80,CH:128,VH:80}} // Ortspunkte, Band, η-Zeilen, Raster [s], hörbare Harmonische, Zeilen je Paket, Harmonische fürs Bild
 
 function makeKernel(send){ // send(ziel, nachricht, transfer)
@@ -15,7 +17,7 @@ function makeKernel(send){ // send(ziel, nachricht, transfer)
     for(let L=N;L>1;L>>=1){const q=L>>1,t=N/L;for(let k=0;k<q;k++){const c=co[k*t],s=si[k*t];for(let i=k;i<N;i+=L){const u=i+q,ar=x[i]-x[u],ai=y[i]-y[u];x[i]+=x[u];y[i]+=y[u];x[u]=ar*c-ai*s;y[u]=ar*s+ai*c}}}}
   function dit(){ // θ (Bitumkehr) → h
     for(let L=2;L<=N;L<<=1){const q=L>>1,t=N/L;for(let k=0;k<q;k++){const c=co[k*t],s=-si[k*t];for(let i=k;i<N;i+=L){const u=i+q,ar=x[u]*c-y[u]*s,ai=x[u]*s+y[u]*c;x[u]=x[i]-ar;y[u]=y[i]-ai;x[i]+=ar;y[i]+=ai}}}}
-  /* job: {ring,id,q Driftschritte,A [rad/s],k,keep,sig,gam,dif,w Abnehmer,u Mitten der Geschwindigkeitsgruppen [rad/s] oder null} */
+  /* job: {ring,id,q Driftschritte,A [rad/s],k,keep,sig,gam,dif,w Abnehmer,wave Stoßform,u Gruppen [rad/s], symmetrisch um 0} */
   function kick(m){
     let R=rings.get(m.ring);if(!R)rings.set(m.ring,R={a:new Float32Array((J+1)*W*2),b:new Float32Array((J+1)*W*2),used:0});
     const G=R.a,Fn=R.b,keep=R.used?m.keep:0,q=m.q,T=Math.abs(q)*D,DV=m.dif||0;
@@ -28,8 +30,7 @@ function makeKernel(send){ // send(ziel, nachricht, transfer)
       if(keep>0){const ej=DV?Math.exp(-DV*T*eta*eta):1;
         for(let h=-B;h<=B;h++){let i=j+h*q,s=1,c=h;if(i<0){i=-i;s=-1;c=-h}if(i>J)continue;
           const o=(i*W+c+B)*2,g=keep*win[i]*(DV?ej*eh[h+B]*Math.exp(-DV*eta*h*q*D*T):1),d=h&(N-1);x[d]=G[o]*g;y[d]=s*G[o+1]*g}}
-      let g0=1;if(m.u){g0=0;for(const u of m.u)g0+=Math.cos(u*eta);g0/=m.u.length} // Gruppen liegen symmetrisch um 0: Mittel der Kosinus
-      x[0]+=(1-keep)*g0*Math.exp(-.5*(m.sig*eta)**2-m.gam*eta);
+      let g0=1;if(m.u){g0=0;for(const u of m.u)g0+=Math.cos(u*eta);g0/=m.u.length}x[0]+=(1-keep)*g0*Math.exp(-.5*(m.sig*eta)**2-m.gam*eta);
       dif();
       for(let i=0;i<N;i++){const c=zr[i],s=zi[i],a=x[i],b=y[i];x[i]=(a*c-b*s)/N;y[i]=(a*s+b*c)/N;zr[i]=c*wr[i]-s*wi[i];zi[i]=c*wi[i]+s*wr[i]}
       dit();
@@ -46,14 +47,14 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
   /* Reproduzierbarkeit: Ein Stoß auf leerem Ring beginnt immer bei Drehwinkel 0 und mit vollständiger Tabelle.
      Zeiten liegen auf dem 16-Sample-Raster, der Sequencer bestellt LOOK Sekunden im Voraus. */
   const{D,J,H,CH}=CFG(),TAU=2*Math.PI,SUB=16,MEM=J*D,grid=x=>Math.round(x/SUB)*SUB,FAST=grid(sr*.01),SLOW=grid(sr*.03),LOOK=grid(sr*.15),NEED=1000,CMAX=14;
-  const P={temp:.5,lor:0,keep:.8,forget:0,flow:1,halt:.9,breath:.4,pick:.02,width:.15,vol:.8,lift:.5,rep:1,form:null,mask:null,num:1,gap:0,part:null}; // form {id,t[256],hold}: kick shape, null = sine; mask {id,g}: pickup shape, null = point; num, gap [rad/s]: speed groups; part {id,r}: frequency ratios of the partials, null = harmonic
+  const P={temp:.5,lor:0,keep:.8,forget:0,flow:1,halt:.9,breath:.4,pick:.02,width:.15,vol:.8,lift:.5,rep:1,form:null,mask:null,num:1,gap:0,part:null}; // num groups with the distance gap [rad/s]; part {id,r[H+1]}: frequency ratios of the partials, null = harmonic; form {id,t[256],hold}: kick shape, null = sine; mask {id,g}: pickup shape, null = point
   const groups=()=>P.num>1&&P.gap?Array.from({length:P.num},(_,j)=>(j-(P.num-1)/2)*P.gap):null,HR=Float64Array.from({length:H+1},(_,h)=>h);
   const early=r=>(P.form?P.form.hold:1.2)/Math.max(3,r.A);
   const rings=new Map(),cache=new Map();let now=0,ids=0,seq=null,song=null,env=0,lvl=0,slow=0,log=[],later=[];
   const ring=n=>{let r=rings.get(n);if(!r)rings.set(n,r={n,f:110,s:0,al:1,hs:0,held:0,A:1,sum:0,tab:null,next:null,pend:[],xf:0,on:0,cr:new Float64Array(H+1),ci:new Float64Array(H+1),dr:new Float64Array(H+1),di:new Float64Array(H+1),lfo:0,fresh:1,U:0,zr:new Float64Array(H+1).fill(1),zi:new Float64Array(H+1),wr:new Float64Array(H+1),wi:new Float64Array(H+1),br:new Float64Array(H+1),bi:new Float64Array(H+1),tf:0,tp:-1,R:HR});return r};
-  // each partial has its own rotation: z = angle now, w = step for one sample, b = step for SUB samples
+  // rotation of each partial: angle per sample (w) and per block (b)
   const turn=r=>{r.tf=r.f;r.tp=P.part?P.part.id:0;r.R=P.part?P.part.r:HR;for(let h=1;h<=H;h++){const a=TAU*r.f*r.R[h]/sr;r.wr[h]=Math.cos(a);r.wi[h]=-Math.sin(a);r.br[h]=Math.cos(a*SUB);r.bi[h]=-Math.sin(a*SUB)}};
-  const wipes=(r,p)=>r.fresh||p.fresh||!r.tab||Math.abs(r.s)>=MEM,ck=(A,k)=>[A,k,P.temp,P.lor,P.forget,P.form?P.form.id:0,P.num>1&&P.gap?P.num+'x'+P.gap:0].join();
+  const wipes=(r,p)=>r.fresh||p.fresh||!r.tab||Math.abs(r.s)>=MEM,ck=(A,k)=>[A,k,P.temp,P.lor,P.forget,P.form?P.form.id:0,P.num>1&&P.gap?P.num+"x"+P.gap:0].join();
   function hit(m,at,sq,again){const r=ring(m.ring);if(m.f&&!sq)r.f=m.f;const p={A:m.a*TAU,k:m.k||1,fresh:m.fresh,f:m.f,hold:m.hold?1:0,sq,skip:m.skip};
     if(at==null){at=now+(cache.has(ck(p.A,p.k))&&(p.fresh||wipes(r,p))?FAST:SLOW);
       if(r.next&&r.next.sq&&r.next.at>at){const X=r.next;job({undo:r.n});r.next=null;drop(X.T);r.sum=X.sum0;r.fresh=X.fr0;r.pend.unshift(X.p)}} // Live-Stoß kommt vor einem vorbestellten Schritt
@@ -92,7 +93,7 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
           else if(X.T.rows>=NEED){ // neuer Zustand ist da: umschalten
             const old=r.tab;r.tab=X;r.next=null;if(old)drop(old.T);if(X.f)r.f=X.f;if(X.hold)r.held=1;if(X.lg)X.lg.at=now;
             if(X.wipe){for(let h=1;h<=H;h++){const c=r.zr[h],q=r.zi[h],a=r.cr[h];r.cr[h]=a*c-r.ci[h]*q;r.ci[h]=a*q+r.ci[h]*c}r.zr.fill(1);r.zi.fill(0)}
-            r.s=0;r.A=X.A;r.U=X.u?X.u[X.u.length-1]:0;r.on=1;r.xf=1;r.al=P.flow;r.hs=0;r.lfo=0;
+            r.s=0;r.U=X.u?X.u[X.u.length-1]:0;r.A=X.A;r.on=1;r.xf=1;r.al=P.flow;r.hs=0;r.lfo=0;
             ev({kick:r.n,id:X.id,q:X.q*D,A:X.A,k:X.k,keep:X.keep,wipe:X.wipe,n:now,sig:X.sig,gam:X.gam,f:r.f,form:X.form,u:X.u})}
           else r.s=X.q*D}
         if(!r.on)continue;if(later.length)for(const x of later)if(!x.done&&x.at<=now&&x.rel===r.n){r.held=0;x.done=1}else if(x.at<=now&&x.off===r.n){release(r.n);x.done=1}
@@ -114,11 +115,9 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
             if(G){const a=G[2*h],b=G[2*h+1],q=tr*a-ti*b;ti=tr*b+ti*a;tr=q}if(P.forget){const g=Math.exp(-P.forget*h*h*Math.abs(s)**3/3);tr*=g;ti*=g}}
           if(xf){if(r.xf===.8){r.dr[h]=r.cr[h]-tr;r.di[h]=r.ci[h]-ti}tr+=r.dr[h]*(r.xf-.02);ti+=r.di[h]*(r.xf-.02)}
           let cr=r.cr[h],ci=r.ci[h];r.cr[h]=tr;r.ci[h]=ti;
-          let pr=r.zr[h],pi=r.zi[h];
-          if(n===SUB&&Math.abs(cr)+Math.abs(ci)+Math.abs(tr)+Math.abs(ti)<1e-6){const a=r.br[h],b=r.bi[h];r.zr[h]=pr*a-pi*b;r.zi[h]=pr*b+pi*a;continue}
+          let pr=r.zr[h],pi=r.zi[h];if(n===SUB&&Math.abs(cr)+Math.abs(ci)+Math.abs(tr)+Math.abs(ti)<1e-6){const a=r.br[h],b=r.bi[h];r.zr[h]=pr*a-pi*b;r.zi[h]=pr*b+pi*a;continue}
           const er=(tr-cr)/n,ei=(ti-ci)/n,wr=r.wr[h],wi=r.wi[h];
-          for(let k=0;k<n;k++){const a=cr*pr-ci*pi,b=cr*pi+ci*pr;L[o+k]+=a*cb-b*sb;R[o+k]+=a*cb+b*sb;cr+=er;ci+=ei;const q=pr*wr-pi*wi;pi=pr*wi+pi*wr;pr=q}
-          const m1=1.5-.5*(pr*pr+pi*pi);r.zr[h]=pr*m1;r.zi[h]=pi*m1}} // keeps the length of the rotation at 1
+          for(let k=0;k<n;k++){const a=cr*pr-ci*pi,b=cr*pi+ci*pr;L[o+k]+=a*cb-b*sb;R[o+k]+=a*cb+b*sb;cr+=er;ci+=ei;const q=pr*wr-pi*wi;pi=pr*wi+pi*wr;pr=q}const m1=1.5-.5*(pr*pr+pi*pi);r.zr[h]=pr*m1;r.zi[h]=pi*m1}}
       now+=n;if(later.length)later=later.filter(x=>!x.done&&x.at>now-sr)}
     const g0=P.vol*.42,at=1-Math.exp(-1/(sr*.004)),re=1-Math.exp(-1/(sr*.12));let g=g0;for(let i=0;i<len;i++){const q=Math.max(Math.abs(L[i]),Math.abs(R[i]));slow+=(q-slow)*(q>slow?at:re);if(!(i&7)&&P.lift)g=g0*Math.min(5,Math.pow(1.2/(slow+.03),.65*P.lift));let a=L[i]*g,b=R[i]*g;const m=Math.max(Math.abs(a),Math.abs(b));env=m>env?m:env+(m-env)*2e-4*48000/sr;const k=env>.9?.9/env:1;L[i]=a*k;R[i]=b*k;lvl=Math.max(lvl*.99995,m*k)}}
   function state(){const o=[];for(const r of rings.values())if(r.on)o.push({n:r.n,s:r.s,al:r.next?1:r.al,id:r.tab?r.tab.id:0,f:r.f,held:r.held,A:r.A});const l=lvl;lvl=0;return{rings:o,lvl:l,t:now/sr}}
