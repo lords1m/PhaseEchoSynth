@@ -5,6 +5,7 @@ Four designs for the Nachhall-Ring synthesizer (phase echo synthesis). The 3D sc
 - `npm install`
 - `npm run dev`: opens a server on http://localhost:5173 and builds again after each change
 - `npm run build`: writes `dist/index.html` (one file, no server necessary) and `dist/info.html` (info page)
+- `npm test`: tests of the sound engine, the modulation and the presets
 
 ## Controls and picture
 
@@ -36,11 +37,45 @@ The scene follows the sound that you hear: each kick, the lights of the steps an
 
 When there is no sound, the scene shows a silent preview with the current settings. The pin picture includes diffusion only after the last kick.
 
+## Modulation
+
+A source moves a control. **Drag** a source from the list to a control, or select the source and then the control. The control shows the range of each connection in the colour of its source, and the value now as a point. Drag up or down on the control while the source is selected, or on the coloured point at the control, to set the depth.
+
+| Source | Function |
+|---|---|
+| LFO 1–3 | Sine, triangle, saw up, saw down, square, sample & hold, smooth random. Rate in Hz or in time with the tempo (4/1 to 1/32, triplet, dotted), start phase, fade in, unipolar or bipolar. **Free** is the same for all notes, **Retrigger** starts at each kick, **One shot** runs one time |
+| Env 1–2 | Delay, attack, hold, decay, sustain, release and curve. Pads and MIDI notes stay on the sustain level until the release. A step has no release: after the decay it fades out |
+| Macro 1–4 | Controls with your own names |
+| Velocity, Key, Random, Pad | Strength, pitch (0 at C4), chance (bipolar) and pad number of the note |
+| Pressure, CC 74, Bend | MPE values of a MIDI file. Their fixed effect stays |
+
+Targets are all controls, and in the panel **Kick strength**, **Pitch** (±24 semitones), **Note level**, **Brightness** and **Stereo width**. The rate of an LFO and the depth of a connection are targets too.
+
+- **Depth** is a part of the range of the control, also for logarithmic controls. The sources of a target add up; the value stays in the range. The control keeps its own value.
+- **Via** is a second source that controls the depth. **Curve** bends the source.
+- **per kick**: Speed spread, Speed groups, Group spacing and Kick strength take their value at the time of the kick. An envelope or a retrigger LFO gives its value directly before the kick. Speed spread and the groups have an effect only when the kick starts a new cloud: the first kick, a strength from 2 Hz, and each MIDI note. Kick strength moves in 16 steps, as the pads.
+- **Output level** and the rate of a free LFO are the same for all notes. A source of a note (for example an envelope) uses the newest note there.
+- A **feedback loop** is permitted. It uses the value of the last block (16 samples), and the matrix marks it.
+- The same input gives the same sound: chance has a fixed start value, and the LFO phase comes from the sample time. A free LFO in Hz continues when you press **Start**; an LFO in time with the tempo follows the bar.
+
+| Action | Mouse, touch | Keyboard |
+|---|---|---|
+| Connect | drag, or select source and control | **Enter** on the source, then on the control |
+| Depth | drag the control (source selected) or the coloured point | arrow keys (source selected), or **Alt** + arrow keys |
+| Menu: depth, on/off, remove | right click or long press | menu key or **Shift + F10** |
+| Slow | **Shift** and drag | **Shift** + arrow keys |
+| Default value | double click | |
+| End, close | select the source again | **Esc** |
+
+The patterns **Slow lens**, **Slingshot**, **Hard and soft** and **One hand** use the modulation. A pattern, a melody or a preset replaces the current connections.
+
+New sources and targets are entries in `REG` in `src/mod.js`. The matrix, the panel and the presets read this list. A new target also needs one line in `src/engine.js` at the place where it has its effect.
+
 ## Presets
 
 **Presets** in the navigation opens your presets in all four designs. You can save, load, update, rename and delete them. **Undo** takes back an update or a deletion. The presets are also in the list next to **Start**.
 
-A preset contains the controls, the shapes (also drawn curves and curves from a sound file), the pitch, the tempo, the 16 steps and the name of the melody. It does not contain the output level or the MIDI file. If the MIDI file is not open, the preset plays its 16 steps.
+A preset contains the controls, the shapes (also drawn curves and curves from a sound file), the pitch, the tempo, the 16 steps, the modulation (sources, macros, connections) and the name of the melody. It does not contain the output level or the MIDI file. If the MIDI file is not open, the preset plays its 16 steps.
 
 The browser keeps the presets on the device (`localStorage`, key `phase-echo-presets`). **Export all** writes `phase-echo-presets.json`; **Import…** adds the presets of such a file and ignores the ones that you have already.
 
@@ -85,6 +120,9 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | File | Function |
 |---|---|
 | `src/engine.js` | Sound engine (worker and audio worklet) |
+| `src/mod.js` | Modulation: registry, calculation, check of the data |
+| `src/params.js` | Range, text and conversion of the controls |
+| `src/patterns.js` | Patterns |
 | `src/sim.js` | Particle state, density, audio start |
 | `src/kit.js` | Light, beads, glass, camera lens |
 | `src/scenes.js` | The four 3D scenes |
@@ -93,6 +131,9 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | `src/presets.js` | Storage, check, export and import of your presets |
 | `src/midi.js` | Reader for MIDI files |
 | `src/main.js`, `src/style.css` | 2D controls |
+| `src/modui.js` | Modulation panel and display at the controls |
 | `src/info.html` | Info page in German and English |
+| `test/`, `scripts/reference.mjs` | Tests. `test/reference.json` is the sound of the engine without connections |
+| `scripts/bench.mjs` | Time of the audio calculation |
 
 Sources: light and textures from Poly Haven (CC0): studio_small_03, small_hangar_01, brown_photostudio_02, black_walnut_veneer_01, concrete_floor_worn_001, blue_metal_plate. Planet map: NASA/JPL/Space Science Institute, PIA07782. Moon map: NASA Scientific Visualization Studio (LROC). 3D library: three.js (MIT). Fonts: Archivo, Barlow Semi Condensed, Jost, Outfit (SIL Open Font License 1.1).

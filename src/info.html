@@ -73,7 +73,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </div></div>
 <div class="wrap cols">
 <nav class="toc" aria-label="Inhalt"><ol>
-<li><a href="#de-steps">5 Schritte</a></li><li><a href="#de-echo">Echo</a></li><li><a href="#de-controls">Regler</a></li><li><a href="#de-shapes">Formen</a></li><li><a href="#de-picture">Bild</a></li><li><a href="#de-math">Physik und Mathematik</a></li><li><a href="#de-try">Ausprobieren</a></li><li><a href="#de-presets">Presets</a></li><li><a href="#de-limits">Grenzen</a></li>
+<li><a href="#de-steps">5 Schritte</a></li><li><a href="#de-echo">Echo</a></li><li><a href="#de-controls">Regler</a></li><li><a href="#de-shapes">Formen</a></li><li><a href="#de-mod">Modulation</a></li><li><a href="#de-picture">Bild</a></li><li><a href="#de-math">Physik und Mathematik</a></li><li><a href="#de-try">Ausprobieren</a></li><li><a href="#de-presets">Presets</a></li><li><a href="#de-limits">Grenzen</a></li>
 </ol></nav>
 <div>
 
@@ -140,6 +140,22 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <p>In der harmonischen Reihe hat Teilton 2 die doppelte Frequenz von Teilton 1, Teilton 3 hat die dreifache Frequenz. Die Teiltöne eines Körpers haben andere Frequenzen. Die Liste enthält <b lang="en">Stiff string</b>, <b lang="en">Metal bar</b>, <b lang="en">Metal plate</b>, <b lang="en">Drumhead</b> und <b lang="en">Bell</b>. Für <b lang="en">Bell</b> nutzt das Programm typische Werte. Oberhalb von Teilton 12 sind diese Werte geschätzt.</p><!--end-->
 </section>
 
+<section id="de-mod">
+<h2>Modulation</h2>
+<p>Eine Quelle bewegt einen Regler. Du ziehst die Quelle auf den Regler. Ohne Ziehen geht es auch: Wähle zuerst die Quelle und dann den Regler. Der Regler zeigt den Bereich in der Farbe der Quelle und den aktuellen Wert als Punkt.</p>
+<table class="ctl"><thead><tr><th scope="col">Quelle</th><th scope="col">Verlauf</th><th scope="col">Verwendung</th></tr></thead><tbody>
+<tr><th scope="row"><b lang="en">LFO 1–3</b></th><td data-h="Verlauf">Eine Schwingung wiederholt sich, frei oder im Takt.</td><td data-h="Verwendung"><b lang="en">Free</b> läuft für alle Noten gemeinsam. <b lang="en">Retrigger</b> beginnt bei jedem Kick. <b lang="en">One shot</b> läuft einmal.</td></tr>
+<tr><th scope="row"><b lang="en">Env 1–2</b></th><td data-h="Verlauf">Die Hüllkurve beginnt bei jedem Kick und endet mit dem Loslassen.</td><td data-h="Verwendung">Ein Step hat kein Loslassen. Er durchläuft die Kurve bis zum Ende von <b lang="en">Decay</b> und klingt dann aus.</td></tr>
+<tr><th scope="row"><b lang="en">Macro 1–4</b></th><td data-h="Verlauf">Du stellst den Wert selbst ein.</td><td data-h="Verwendung">Ein Regler bewegt mehrere Ziele.</td></tr>
+<tr><th scope="row"><b lang="en">Velocity, Key, Random, Pad</b></th><td data-h="Verlauf">Der Wert gilt für eine Note.</td><td data-h="Verwendung">Stärke, Tonhöhe, Zufall und Pad-Nummer verändern den Klang.</td></tr>
+<tr><th scope="row"><b lang="en">Pressure, CC 74, Bend</b></th><td data-h="Verlauf">Die Werte kommen aus einer MIDI-Datei mit MPE.</td><td data-h="Verwendung">Die feste Wirkung auf Lautstärke, Helligkeit und Tonhöhe bleibt.</td></tr>
+</tbody></table>
+<h3>Ziele pro Kick</h3>
+<p>Manche Ziele tragen den Hinweis <b lang="en">per kick</b>. Sie nehmen ihren Wert im Moment des Stoßes. <b lang="en">Speed spread</b>, <b lang="en">Speed groups</b> und <b lang="en">Group spacing</b> beschreiben die Teilchen am Anfang. Sie wirken deshalb nur, wenn ein Stoß die Teilchen neu verteilt: beim ersten Stoß, ab 2 Hz und bei jeder MIDI-Note. Eine Hüllkurve liefert hier den Wert direkt vor dem Stoß.</p>
+<h3>Matrix</h3>
+<p>Die Matrix enthält bis zu 32 Verbindungen. <b lang="en">Depth</b> bestimmt die Tiefe als Anteil am Regelweg. Mehrere Quellen addieren sich, der Wert bleibt aber im Bereich des Reglers. <b lang="en">Via</b> ist eine zweite Quelle, die die Tiefe steuert. Auch die Tiefe einer Verbindung und die <b lang="en">Rate</b> eines LFO sind Ziele.</p>
+</section>
+
 <section id="de-picture">
 <h2>Was das Bild zeigt</h2>
 <p>Jedes Design zeigt die Teilchen auf andere Art.</p>
@@ -203,6 +219,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <ol class="try"><li>Wähle das Muster <b lang="en">Split rings</b>.</li><li>Achte auf den Ton nach dem ersten Stoß. Er kehrt immer wieder zurück.</li><li>Stelle <b lang="en">Group spacing</b> auf 1 Hz. Der Ton kehrt später zurück.</li><li>Stelle <b lang="en">Speed groups</b> auf 1. Der Ton klingt ohne Rückkehr aus.</li></ol><!--end-->
 <!--if Bell tower--><h3>Teiltöne mit <span lang="en">Bell tower</span></h3>
 <ol class="try"><li>Wähle das Muster <b lang="en">Bell tower</b>.</li><li>Stelle <b lang="en">Partial shift</b> langsam auf 0 %. Die Teiltöne bilden dann die harmonische Reihe.</li><li>Wähle bei <b lang="en">Partials</b> den Körper <b lang="en">Metal plate</b>. Vergleiche den Klang mit <b lang="en">Bell</b>.</li></ol><!--end-->
+<!--if Slow lens--><h3>Modulation mit <span lang="en">Slow lens</span></h3>
+<ol class="try"><li>Wähle das Muster <b lang="en">Slow lens</b>. Der Punkt an <b lang="en">Pickup width</b> bewegt sich langsam.</li><li>Öffne <b lang="en">Modulation</b> und stelle bei <b lang="en">LFO 1</b> die <b lang="en">Rate</b> auf 2 Hz. Der Klang bewegt sich schneller.</li><li>Wähle das Muster <b lang="en">One hand</b> und bewege den Macro <b lang="en">Open</b>. Er ändert mehrere Ziele.</li></ol><!--end-->
 <!--if no Split rings--><h3>Formen mit <span lang="en">Hollow bass</span></h3>
 <ol class="try"><li>Wähle das Muster <b lang="en">Hollow bass</b>.</li><li>Stelle <b lang="en">Kick shape</b> von <b lang="en">Square</b> auf <b lang="en">Sine</b>. Vergleiche den Klang.</li><li>Stelle <b lang="en">Pickup shape</b> von <b lang="en">Two heads</b> auf <b lang="en">Point</b>. Vergleiche den Klang.</li></ol><!--end-->
 <!--if no Bell tower--><h3>Vokale mit <span lang="en">Talking ring</span></h3>
@@ -211,7 +229,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 
 <section id="de-presets">
 <h2>Presets</h2>
-<p>Mit <b lang="en">Presets</b> in der Navigation speicherst du deine eigenen Klänge. Ein Preset enthält die Regler, die Formen, die Tonhöhe, das Tempo und die 16 Schritte. <b lang="en">Output level</b> gehört nicht dazu.</p>
+<p>Mit <b lang="en">Presets</b> in der Navigation speicherst du deine eigenen Klänge. Ein Preset enthält die Regler, die Formen, die Tonhöhe, das Tempo, die 16 Schritte und die Modulation. <b lang="en">Output level</b> gehört nicht dazu.</p>
 <p>Bei einer Melodie merkt sich das Preset nur den Namen. Eine eigene MIDI-Datei musst du nach dem Neuladen der Seite wieder öffnen.</p>
 <p>Der Browser speichert die Presets auf diesem Gerät. Mit <b lang="en">Export all</b> sicherst du sie in einer Datei, mit <b lang="en">Import…</b> fügst du sie wieder hinzu.</p>
 </section>
@@ -231,7 +249,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </div></div>
 <div class="wrap cols">
 <nav class="toc" aria-label="Contents"><ol>
-<li><a href="#en-steps">5 steps</a></li><li><a href="#en-echo">Echo</a></li><li><a href="#en-controls">Controls</a></li><li><a href="#en-shapes">Shapes</a></li><li><a href="#en-picture">Picture</a></li><li><a href="#en-math">Physics and mathematics</a></li><li><a href="#en-try">Try it</a></li><li><a href="#en-presets">Presets</a></li><li><a href="#en-limits">Limits</a></li>
+<li><a href="#en-steps">5 steps</a></li><li><a href="#en-echo">Echo</a></li><li><a href="#en-controls">Controls</a></li><li><a href="#en-shapes">Shapes</a></li><li><a href="#en-mod">Modulation</a></li><li><a href="#en-picture">Picture</a></li><li><a href="#en-math">Physics and mathematics</a></li><li><a href="#en-try">Try it</a></li><li><a href="#en-presets">Presets</a></li><li><a href="#en-limits">Limits</a></li>
 </ol></nav>
 <div>
 
@@ -298,6 +316,22 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <p>In the harmonic series, partial 2 has two times the frequency of partial 1, and partial 3 has three times the frequency. The partials of a body have other frequencies. The list contains <b>Stiff string</b>, <b>Metal bar</b>, <b>Metal plate</b>, <b>Drumhead</b>, and <b>Bell</b>. For <b>Bell</b>, the program uses typical values. Above partial 12, these values are estimates.</p><!--end-->
 </section>
 
+<section id="en-mod">
+<h2>Modulation</h2>
+<p>A source moves a control. Drag the source to the control. You can also do this without dragging: first select the source, then the control. The control shows the range in the colour of the source, and the current value as a point.</p>
+<table class="ctl"><thead><tr><th scope="col">Source</th><th scope="col">Course</th><th scope="col">Use</th></tr></thead><tbody>
+<tr><th scope="row"><b>LFO 1–3</b></th><td data-h="Course">A wave repeats, freely or in time with the tempo.</td><td data-h="Use"><b>Free</b> is the same for all notes. <b>Retrigger</b> starts at each kick. <b>One shot</b> runs one time.</td></tr>
+<tr><th scope="row"><b>Env 1–2</b></th><td data-h="Course">The envelope starts at each kick and ends with the release.</td><td data-h="Use">A step has no release. It follows the curve to the end of <b>Decay</b> and then fades out.</td></tr>
+<tr><th scope="row"><b>Macro 1–4</b></th><td data-h="Course">You set the value.</td><td data-h="Use">One control moves many targets.</td></tr>
+<tr><th scope="row"><b>Velocity, Key, Random, Pad</b></th><td data-h="Course">The value is for one note.</td><td data-h="Use">Strength, pitch, chance and pad number change the sound.</td></tr>
+<tr><th scope="row"><b>Pressure, CC 74, Bend</b></th><td data-h="Course">The values come from a MIDI file with MPE.</td><td data-h="Use">The fixed effect on loudness, brightness and pitch stays.</td></tr>
+</tbody></table>
+<h3>Targets per kick</h3>
+<p>Some targets have the label <b>per kick</b>. They take their value at the moment of the kick. <b>Speed spread</b>, <b>Speed groups</b> and <b>Group spacing</b> describe the particles at the start. For this reason they have an effect only when a kick distributes the particles again: at the first kick, from 2 Hz, and at each MIDI note. An envelope gives its value directly before the kick here.</p>
+<h3>Matrix</h3>
+<p>The matrix holds up to 32 connections. <b>Depth</b> is a part of the range of the control. The sources of one target add up, but the value stays in the range of the control. <b>Via</b> is a second source that controls the depth. The depth of a connection and the <b>Rate</b> of an LFO are targets too.</p>
+</section>
+
 <section id="en-picture">
 <h2>What the picture shows</h2>
 <p>Each design shows the particles in a different way.</p>
@@ -361,6 +395,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <ol class="try"><li>Select the pattern <b>Split rings</b>.</li><li>Listen to the tone after the first kick. It comes back again and again.</li><li>Set <b>Group spacing</b> to 1 Hz. The tone comes back later.</li><li>Set <b>Speed groups</b> to 1. The tone decays and does not come back.</li></ol><!--end-->
 <!--if Bell tower--><h3>Partials with Bell tower</h3>
 <ol class="try"><li>Select the pattern <b>Bell tower</b>.</li><li>Set <b>Partial shift</b> slowly to 0 %. Then the partials are the harmonic series.</li><li>In <b>Partials</b>, select the body <b>Metal plate</b>. Compare the sound with <b>Bell</b>.</li></ol><!--end-->
+<!--if Slow lens--><h3>Modulation with Slow lens</h3>
+<ol class="try"><li>Select the pattern <b>Slow lens</b>. The point at <b>Pickup width</b> moves slowly.</li><li>Open <b>Modulation</b> and set the <b>Rate</b> of <b>LFO 1</b> to 2 Hz. The sound moves faster.</li><li>Select the pattern <b>One hand</b> and move the macro <b>Open</b>. It changes many targets.</li></ol><!--end-->
 <!--if no Split rings--><h3>Shapes with Hollow bass</h3>
 <ol class="try"><li>Select the pattern <b>Hollow bass</b>.</li><li>Set <b>Kick shape</b> from <b>Square</b> to <b>Sine</b>. Compare the sound.</li><li>Set <b>Pickup shape</b> from <b>Two heads</b> to <b>Point</b>. Compare the sound.</li></ol><!--end-->
 <!--if no Bell tower--><h3>Vowels with Talking ring</h3>
@@ -369,7 +405,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 
 <section id="en-presets">
 <h2>Presets</h2>
-<p>Use <b>Presets</b> in the navigation to save your own sounds. A preset contains the controls, the shapes, the pitch, the tempo and the 16 steps. It does not contain <b>Output level</b>.</p>
+<p>Use <b>Presets</b> in the navigation to save your own sounds. A preset contains the controls, the shapes, the pitch, the tempo, the 16 steps and the modulation. It does not contain <b>Output level</b>.</p>
 <p>For a melody, the preset keeps only the name. After you load the page again, you must open your own MIDI file again.</p>
 <p>The browser keeps the presets on this device. <b>Export all</b> writes them to a file, and <b>Import…</b> adds them again.</p>
 </section>
