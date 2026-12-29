@@ -34,6 +34,14 @@ A pattern can use its own shapes. When you select a different pattern, your shap
 
 When there is no sound, the scene shows a silent preview with the current settings. The pin picture includes diffusion only after the last kick.
 
+## Presets
+
+**Presets** in the navigation opens your presets in all four designs. You can save, load, update, rename and delete them. **Undo** takes back an update or a deletion. The presets are also in the list next to **Start**.
+
+A preset contains the controls, the shapes (also drawn curves and curves from a sound file), the pitch, the tempo, the 16 steps and the name of the melody. It does not contain the output level or the MIDI file. If the MIDI file is not open, the preset plays its 16 steps.
+
+The browser keeps the presets on the device (`localStorage`, key `phase-echo-presets`). **Export all** writes `phase-echo-presets.json`; **Import…** adds the presets of such a file and ignores the ones that you have already.
+
 ## Info page
 
 `info.html` explains the synthesizer in German (`info.html#de`) and in English (`info.html#en`). The link **Info** in the navigation opens it. A block `<!--if NAME-->…<!--end-->` in `src/info.html` is on the page only when the source code contains that name, for example a control or a pattern. With `<!--if no NAME-->`, the block is on the page only when the source code does not contain the name.
@@ -80,6 +88,7 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | `src/scenes.js` | The four 3D scenes |
 | `src/notes.js` | Note for each control |
 | `src/shapes.js` | Kick shapes, pickup shapes and partials |
+| `src/presets.js` | Storage, check, export and import of your presets |
 | `src/midi.js` | Reader for MIDI files |
 | `src/main.js`, `src/style.css` | 2D controls |
 | `src/info.html` | Info page in German and English |
