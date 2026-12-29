@@ -38,7 +38,7 @@ export function grab(e,v,undo){const id=e.dataset.dst;if(v.button===2)return tru
   if(v.pointerType!=='mouse'){const x=v.clientX,y=v.clientY,t=setTimeout(()=>{stop();try{e.releasePointerCapture(v.pointerId)}catch{}undo?.();menuFor(e)},520),mv=w=>{if(Math.hypot(w.clientX-x,w.clientY-y)>9)stop()},stop=()=>{clearTimeout(t);removeEventListener('pointermove',mv,true);removeEventListener('pointerup',stop,true);removeEventListener('pointercancel',stop,true)};addEventListener('pointermove',mv,true);addEventListener('pointerup',stop,true);addEventListener('pointercancel',stop,true)}
   return false}
 const ARROW={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1};
-export function key(e,v){const id=e.dataset.dst,d=ARROW[v.key];if(arm&&(v.key==='Enter'||v.key===' ')){v.preventDefault();v.stopPropagation();connect(arm,id);return true}if(d&&(v.altKey||(arm&&mine(id)?.src===arm))){const c=mine(id);v.preventDefault();if(c)tune(c,c.amt+d*(v.shiftKey?.005:.05));return true}return false}
+export function key(e,v){const id=e.dataset.dst,d=ARROW[v.key];if(v.key==='ContextMenu'||(v.shiftKey&&v.key==='F10')){v.preventDefault();menuFor(e);return true}if(arm&&(v.key==='Enter'||v.key===' ')){v.preventDefault();v.stopPropagation();connect(arm,id);return true}if(d&&(v.altKey||(arm&&mine(id)?.src===arm))){const c=mine(id);v.preventDefault();if(c)tune(c,c.amt+d*(v.shiftKey?.005:.05));return true}return false}
 export const wireTarget=e=>{e.addEventListener('contextmenu',v=>{v.preventDefault();menuFor(e)})};
 
 /* ---- sources ---- */
@@ -48,10 +48,11 @@ let mt=0;const tell=t=>{const e=$('modmsg');if(!e)return;e.textContent=t;clearTi
 function setArm(id){arm=arm===id?'':id;document.body.classList.toggle('arming',!!arm);document.querySelectorAll('.src').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===arm));const s=srcOf(arm);document.body.style.setProperty('--ah',s?s.hue:0);
   tell(s?`${sname(s)}: select a control to connect it. Esc ends this.`:'');if(s&&s.tab&&open){tab=s.tab;if(s.tab in sel)sel[s.tab]=s.i;body()}if(s&&open&&matchMedia('(max-width:899px),(max-aspect-ratio:1/1)').matches)toggle(0)}
 // drag a source to a target. A small move is a click. On a touch screen a move to the side scrolls the list
+let was2=null,was1=null; // the last two sources that were clicked: a double click on two different ones is no double click
 function chip(b){let g=null,o=null,x,y;const end=()=>{g?.remove();g=null;o?.classList.remove('over');o=null;document.body.classList.remove('arming2')};b.onpointerdown=v=>{if(v.button)return;x=v.clientX;y=v.clientY;b.setPointerCapture(v.pointerId)};
   b.onpointermove=v=>{if(!b.hasPointerCapture(v.pointerId))return;if(!g){if(Math.hypot(v.clientX-x,v.clientY-y)<7)return;g=el(`<div id="ghost" style="--h:${srcOf(b.dataset.s).hue}">${esc(b.textContent)}</div>`);document.body.append(g);document.body.classList.add('arming2');document.body.style.setProperty('--ah',srcOf(b.dataset.s).hue)}g.style.transform=`translate(${v.clientX}px,${v.clientY}px)`;const t=document.elementFromPoint(v.clientX,v.clientY)?.closest('[data-dst]');if(t!==o){o?.classList.remove('over');o=t;o?.classList.add('over')}};
   b.onpointerup=()=>{const t=o,was=g;end();if(!was)return;b._skip=1;setTimeout(()=>b._skip=0);if(t){const c=connect(b.dataset.s,t.dataset.dst);if(c&&t.isConnected)t.focus({preventScroll:true})}};b.onpointercancel=end;
-  b.onclick=()=>{if(!b._skip)setArm(b.dataset.s)};b.ondblclick=()=>{const s=srcOf(b.dataset.s);if(!s.tab)return;if(arm)setArm(arm);tab=s.tab;if(tab in sel)sel[tab]=s.i;toggle(1)}}
+  b.onclick=()=>{was2=was1;was1=b;if(!b._skip)setArm(b.dataset.s)};b.ondblclick=()=>{const s=srcOf(b.dataset.s);if(!s.tab||was2!==b)return;if(arm)setArm(arm);tab=s.tab;if(tab in sel)sel[tab]=s.i;toggle(1)}}
 
 /* ---- menu of a control ---- */
 function menuFor(e){close();const id=e.dataset.dst,d=dstOf(S.mod,id);if(!d)return;back=e;menu=el('<div id="modmenu" role="dialog"></div>');menu.setAttribute('aria-label','Modulation of '+d.name);menu._e=e;menu._id=id;$('ui').append(menu);fill();const f=menu.querySelector('.fld,select');f?.focus({preventScroll:true})}
