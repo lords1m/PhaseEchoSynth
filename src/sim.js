@@ -16,7 +16,7 @@ const pars=()=>({...Object.fromEntries(P.map(p=>[p[0],p[8](S[p[0]])])),part:part
 // shapes: curves for the particles, contour of the pickup for the picture
 const WV=new Map();export const mk={v:new Float32Array(360),rev:0};let mw='';const cont=()=>{const k=(S.mask?S.mask.id:0)+'/'+S.pick;if(k===mw)return;mw=k;contour(S.mask,S.pick/57.2958,mk.v);mk.rev++};
 export function shape(kind,o){S[kind]=o;if(kind==='form'&&o)WV.set(o.id,o.w);push();changed(kind)}
-export const r={th:new Float32Array(NP),p:new Float32Array(NP),vw:new Map(),ks:[],s:0,al:1,t:0,f:130.8,id:'',rng:25,rev:0,on:0,ring:-1,t0:0,f0:0,out:0,peak:0,rot:0,adv:0,rate:.5,sig:3.5,held:0,lev:0,db:-60,am:new Float32Array(VH+1),U:0,src:'P',n1:new Float32Array(NP),n2:new Float32Array(NP)};
+export const r={th:new Float32Array(NP),p:new Float32Array(NP),vw:new Map(),ks:[],s:0,al:1,t:0,f:130.8,id:'',rng:25,rev:0,on:0,ring:-1,t0:0,f0:0,out:0,peak:0,rot:0,adv:0,rate:.5,sig:3.5,held:0,lev:0,db:-60,am:new Float32Array(VH+1),U:0,src:'P',mod:null,n1:new Float32Array(NP),n2:new Float32Array(NP)};
 export const bus={step:()=>{},note:()=>{},say:()=>{}};
 // speed distribution (Gauss and Lorentz convolved), peak 1
 const LU=new Map();
@@ -62,7 +62,7 @@ function see(src,n,g,hit){const e=g.e,go=r.on&&r.ring===n,keep=go?e.keep:0,D2=S.
   r.old=r.vw.get(r.id)||r.old;r.ring=n;r.id=g.view;r.ks=g.ks;r.t0=g.t;r.f0=e.f;if(hit){r.s=0;r.al=S.flow;r.t=g.t;r.f=e.f}r.on=1;r.rev++;r.sig=e.sig+e.gam;r.U=e.u?e.u[e.u.length-1]:0;if(e.wipe||!hit)r.adv=0;
   // the speed scale follows the force, so that a larger speed spread is a wider band
   r.to=8+r.ks.reduce((a,x)=>a+x.A,0)*.95+1.3*r.sig+r.U}
-function sync(src,st,t){if(src==='A'){r.out=st.lvl;if(st.lvl>.0015)until=Math.max(until,t+300)}if(src!==r.src)return;
+function sync(src,st,t){if(src==='A'){r.out=st.lvl;if(st.lvl>.0015)until=Math.max(until,t+300)}if(src!==r.src)return;const sh=st.rings.find(o=>o.n===r.ring);r.mod=sh&&r.on?sh.m:st.m;
   // when the note in the scene is over, show the loudest note that you still hear
   const now=st.rings.find(o=>o.n===r.ring);let b=now;for(const o of st.rings)if(RG[src].has(o.n)&&(!b||o.lv>b.lv))b=o;if(b&&b!==now&&b.lv>.05&&b.lv>20*(now?now.lv:0)&&t-r.t0>120)see(src,b.n,RG[src].get(b.n),0);
   for(const o of st.rings)if(o.n===r.ring){r.s=o.s;r.al=o.al;r.held=o.held;r.t=t;r.f=o.f}}

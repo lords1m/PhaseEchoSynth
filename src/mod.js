@@ -80,8 +80,8 @@ export function makeMods(sr){const{SRC,DST,DIV,MAX,u0,v0,cap}=REG(),NS=SRC.lengt
     start(r,gate){for(let i=0;i<2;i++)r.st[i]=env(r,i);r.idle=0;r.age=0;r.rel=-1;r.gate=gate;r.ph.fill(0);if(n){M.calc(r);for(let i=0;i<ND;i++)if(DST[i].jump)r.y[i]=r.d[i]}},
     release(r){if(r.rel<0&&!r.idle){for(let i=0;i<2;i++)r.rl[i]=env(r,i);r.rel=r.age}},
     reset(r){r.idle=1;r.age=0;r.rel=-1;r.gate=0;r.ph.fill(0);r.y.fill(0);r.d.fill(0)},
-    // for the picture: positions of the used targets, sources, phases of the LFOs, time of the envelopes
-    show(r){return{u:n?Array.from(use.subarray(0,ND),(v,i)=>v?M.u(r,i):null):null,s:SRC.map(s=>s.val(r,M)),ph:L.map((c,i)=>{const q=(c.mode==='free'?r.g[i]:c.mode==='one'?Math.min(r.ph[i],1-1e-9):r.ph[i])+c.phase;return q-Math.floor(q)}),age:r.idle?-1:r.age,rel:r.rel,gate:r.gate}}};
+    // for the picture: positions of the used targets, sources, cycles of the LFOs, time of the envelopes, number of the note
+    show(r){return{u:n?Array.from(use.subarray(0,ND),(v,i)=>v?M.u(r,i):null):null,s:SRC.map(s=>s.val(r,M)),ph:L.map((c,i)=>(c.mode==='free'?r.g[i]:c.mode==='one'?Math.min(r.ph[i],1-1e-9):r.ph[i])+c.phase),rn:r.rn,age:r.idle?-1:r.age,rel:r.rel,gate:r.gate}}};
   const Q=PARAMS();M.GAP=Q.P.find(p=>p[0]==='gap')[8](Q.GAP);M.NUM=Q.NUM;return M}
 
 // data
