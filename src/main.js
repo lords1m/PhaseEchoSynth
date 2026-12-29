@@ -1,6 +1,6 @@
 // User interface: all controls are flat 2D (HTML and SVG). The 3D scene is behind or above them.
 import {KICKS,KNAME,makeKick,MASKS,MNAME,makeMask,period,BNAME} from './shapes.js';
-import {mk,shape,part} from './sim.js';
+import {mk,shape,now} from './sim.js';
 import {S,DEF,mf,push,send,run,kick,off,changed,tick,seqMsg,playing,bus,r,TAU} from './sim.js';
 import {P,u0,v0,GAP,NUM} from './params.js';import {NOTE} from './notes.js';
 import {readMidi} from './midi.js';import {cue} from './sim.js';
@@ -46,7 +46,7 @@ function put(id,v){const p=P.find(p=>p[0]===id),n0=S.num+'/'+S.gap;S[id]=Math.ma
   if(id==='num'||id==='gap')P.forEach(q=>(q[0]==='num'||q[0]==='gap')&&paint(q));if(id==='str'){if(S.str<.005)S.str=0;bars(1)}if(id==='flow'&&Math.abs(S.flow-1)<.04)S.flow=1;paint(p);push();if(id==='temp'||n0!==S.num+'/'+S.gap)send({stale:1});if(id!=='num'||n0!==S.num+'/'+S.gap)changed(id);tell(id)}
 let NG=NUM;function kind(v){if(v){S.kind=v;put('str',S.str||1)}else put('str',0)}
 function bars(all){const e=$('w-bars');if(!e)return;const c=e.querySelector('canvas'),q=e.querySelector('select'),v=S.str?S.kind:'';if(q.value!==v)q.value=v;if(all){const b=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!b.width)return;c.width=b.width*d;c.height=b.height*d;c._d=d;c._i=getComputedStyle(document.body).getPropertyValue('--wi')||getComputedStyle(document.body).getPropertyValue('--ink');c._f=getComputedStyle(document.body).getPropertyValue('--fill')}
-  const x=c.getContext('2d'),W=c.width,H=c.height,d=c._d||1,R=part()?.r,X=f=>(Math.log2(f)+1.25)/7.2*W,y0=H-6*d;x.clearRect(0,0,W,H);x.strokeStyle=c._i;x.globalAlpha=.35;x.lineWidth=d;x.beginPath();for(let h=1;h<=48;h++){x.moveTo(X(h),y0);x.lineTo(X(h),y0+4*d)}x.moveTo(0,y0);x.lineTo(W,y0);x.stroke();x.globalAlpha=1;x.strokeStyle=c._f;x.lineWidth=2*d;x.beginPath();for(let h=1;h<=48;h++){const f=R?R[h]:h,a=r.on?r.am[h]:0,l=Math.max(.05,Math.min(1,1+Math.log10(a+1e-6)/2.2));x.moveTo(X(f),y0);x.lineTo(X(f),y0-l*(H-13*d))}x.stroke()}
+  const x=c.getContext('2d'),W=c.width,H=c.height,d=c._d||1,R=now(),X=f=>(Math.log2(f)+1.25)/7.2*W,y0=H-6*d;x.clearRect(0,0,W,H);x.strokeStyle=c._i;x.globalAlpha=.35;x.lineWidth=d;x.beginPath();for(let h=1;h<=48;h++){x.moveTo(X(h),y0);x.lineTo(X(h),y0+4*d)}x.moveTo(0,y0);x.lineTo(W,y0);x.stroke();x.globalAlpha=1;x.strokeStyle=c._f;x.lineWidth=2*d;x.beginPath();for(let h=1;h<=48;h++){const f=R?R[h]:h,a=r.on?r.am[h]:0,l=Math.max(.05,Math.min(1,1+Math.log10(a+1e-6)/2.2));x.moveTo(X(f),y0);x.lineTo(X(f),y0-l*(H-13*d))}x.stroke()}
 // note at the part of the scene that the control changes
 let nt=0,nid='';function tell(id){nid=id;nt=performance.now()+3600;$('note').textContent=NOTE[cur][id]}
 function place(t){const v=t<nt&&show.where?.(nid),b=$('tip');b.classList.toggle('on',!!v);if(!v)return;const c=$('cv').getBoundingClientRect(),n=$('note'),w=n.offsetWidth,h=n.offsetHeight,X=c.left+v[0],Y=c.top+v[1],lo=c.left+10,hi=c.right-w-10,up=v[1]-h-46>50,x=Math.max(lo,Math.min(hi,X-(v[0]>c.width/2?w*.25:w*.75))),y=up?Math.max(c.top+(cur==='glass'||cur==='orbit'?8:8),Y-h-52):Y+52;n.style.transform=`translate(${x}px,${y}px)`;const l=$('lead');l.setAttribute('x1',X);l.setAttribute('y1',Y);l.setAttribute('x2',Math.max(x+12,Math.min(x+w-12,X)));l.setAttribute('y2',up?y+h:y);$('dot').setAttribute('cx',X);$('dot').setAttribute('cy',Y)}

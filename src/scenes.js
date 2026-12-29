@@ -1,5 +1,5 @@
 import {T,mesh,cyl,lathe,pic,light,key,RT,U,beads,dust,ridge,glass as clear,mic,cable,Lens,meter,footprint,wide,strip,MX} from './kit.js';
-import {r,rho,NR,TAU,fd,mk,S as SET} from './sim.js';
+import {r,rho,NR,TAU,fd,mk,V as SET} from './sim.js';
 import studio from './assets/studio.hdr';import hall from './assets/halle.hdr';import win from './assets/fenster.hdr';
 import holzF from './assets/holz_f.webp';import holzN from './assets/holz_n.webp';import holzR from './assets/holz_r.webp';
 import betF from './assets/beton_f.webp';import betN from './assets/beton_n.webp';import betR from './assets/beton_r.webp';import lackN from './assets/lack_n.webp';import lackR from './assets/lack_r.webp';

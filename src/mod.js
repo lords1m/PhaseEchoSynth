@@ -42,8 +42,8 @@ export function makeMods(sr){const{SRC,DST,DIV,MAX,u0,v0,cap}=REG(),NS=SRC.lengt
   let n=0,L=[],E=[];const rt=new Float64Array(3),bt=new Float64Array(3);
   // reproducible chance: the same numbers give the same value −1..1
   const rnd=(a,b)=>{let x=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+1274126177|0;x=Math.imul(x^x>>>13,1274126177);x^=x>>>16;return(x>>>0)/2147483648-1};
-  // values of one note. s: sources, d: sums of the connections, y: the same after smoothing, o: depth sums of the last block, ph: phases since the kick, st/rl: envelope level at the kick and at the release
-  const note=()=>({idle:1,age:0,gate:0,rel:-1,rn:0,vel:0,key:0,rnd:0,pad:0,press:0,timb:0,bend:0,g:M.g,ph:new Float64Array(3),st:new Float64Array(2),rl:new Float64Array(2),s:new Float64Array(NS),d:new Float64Array(ND+MAX),y:new Float64Array(ND),o:new Float64Array(MAX)});
+  // values of one note. s: sources, d: sums of the connections, y: the same after smoothing, o: depth sums of the last block, k: sums at the kick, ph: phases since the kick, st/rl: envelope level at the kick and at the release
+  const note=()=>({idle:1,age:0,gate:0,rel:-1,rn:0,vel:0,key:0,rnd:0,pad:0,press:0,timb:0,bend:0,g:M.g,ph:new Float64Array(3),st:new Float64Array(2),rl:new Float64Array(2),s:new Float64Array(NS),d:new Float64Array(ND+MAX),y:new Float64Array(ND),o:new Float64Array(MAX),k:new Float64Array(ND)});
   const copy=(a,b)=>{b.idle=a.idle;b.age=a.age;b.gate=a.gate;b.rel=a.rel;b.rn=a.rn;b.vel=a.vel;b.key=a.key;b.rnd=a.rnd;b.pad=a.pad;b.press=a.press;b.timb=a.timb;b.bend=a.bend;b.ph.set(a.ph);b.st.set(a.st);b.rl.set(a.rl);b.d.set(a.d);b.y.set(a.y);b.o.set(a.o)};
   function lfo(r,i){const c=L[i],one=c.mode==='one',fr=c.mode==='free',q=(fr?r.g[i]:one?Math.min(r.ph[i],1-1e-9):r.ph[i])+c.phase,k=Math.floor(q),p=q-k,b=fr?i:i+4*r.rn+4;let x;
     switch(c.shape){case'tri':x=p<.25?4*p:p<.75?2-4*p:4*p-4;break;case'up':x=2*p-1;break;case'down':x=1-2*p;break;case'square':x=p<.5?1:-1;break;case'hold':x=rnd(k,b);break;case'smooth':{const a=rnd(k,b);x=a+(rnd(k+1,b)-a)*(.5-.5*Math.cos(Math.PI*p));break}default:x=Math.sin(TAU*p)}
@@ -52,7 +52,8 @@ export function makeMods(sr){const{SRC,DST,DIV,MAX,u0,v0,cap}=REG(),NS=SRC.lengt
   const bow=(x,e)=>x>=1?1:1-(1-x)**e;
   function env(r,i){const c=E[i];if(r.idle||!c)return 0;const e=c.e;if(r.rel>=0)return r.rl[i]*(1-bow((r.age-r.rel)/c.r,e));let t=r.age-c.delay;if(c.delay>.0011&&t<0)return r.st[i];if(c.delay<=.0011)t=r.age;
     if(t<c.a)return r.st[i]+(1-r.st[i])*bow(t/c.a,e);t-=c.a;if(t<c.h)return 1;t-=c.h;if(t<c.d)return 1-(1-c.s)*bow(t/c.d,e);t-=c.d;return r.gate?c.s:c.s*(1-bow(t/c.r,e))}
-  const M={on:0,fm:0,cloud:0,T,ND,use,g:new Float64Array(3),mac:[0,0,0,0],cur:null,lfo,env,rnd,note,copy,
+  const cl=u=>u<0?0:u>1?1:u;
+  const M={on:0,bu,fm:0,cloud:0,T,ND,use,g:new Float64Array(3),mac:[0,0,0,0],cur:null,lfo,env,rnd,note,copy,
     // mod: data of the preset, ui: positions of the controls, bpm
     set(mod,ui,bpm){L=mod.lfo;E=mod.env.map(c=>({...c,e:4**c.curve}));M.mac=mod.mac.map(m=>m.v);SRC.forEach((s,i)=>bi[i]=s.bi(mod)?1:0);
       L.forEach((c,i)=>{bt[i]=c.sync?DIV[c.div]||1:0;rt[i]=c.sync?bpm/60/bt[i]:c.rate});
@@ -72,16 +73,16 @@ export function makeMods(sr){const{SRC,DST,DIV,MAX,u0,v0,cap}=REG(),NS=SRC.lengt
     step(r,dt){r.age+=dt;for(let i=0;i<3;i++)r.ph[i]+=M.rate(r,i)*dt},
     tick(g,r,dt){for(let i=0;i<3;i++)g[i]+=M.rate(r,i)*dt},
     // position 0..1 and value of a target for one note
-    u(r,i){const u=bu[i]+r.y[i];return u<0?0:u>1?1:u},
+    u(r,i){return cl(bu[i]+r.y[i])},
     val(r,i){const p=DST[i].p;return p[8](v0(p,M.u(r,i)))},
     // properties of a note: a strength in Hz, v velocity, f pitch, k pad
     prop(r,p){r.rn=p.rn;r.vel=p.v??Math.max(0,Math.min(1,Math.log(p.a/.1)/Math.log(100)));r.key=cap((69+12*Math.log2(p.f/440)-60)/48);r.rnd=rnd(p.rn,77);r.pad=(p.k-1)/7;M.mpe(r,p.x,0)},
     mpe(r,x,i){r.press=x&&x[i+2]>0?x[i+2]:0;r.timb=x?cap(2*x[i+3]-1):0;r.bend=x?cap(x[i+1]/12):0},
     start(r,gate){for(let i=0;i<2;i++)r.st[i]=env(r,i);r.idle=0;r.age=0;r.rel=-1;r.gate=gate;r.ph.fill(0);if(n){M.calc(r);for(let i=0;i<ND;i++)if(DST[i].jump)r.y[i]=r.d[i]}},
     release(r){if(r.rel<0&&!r.idle){for(let i=0;i<2;i++)r.rl[i]=env(r,i);r.rel=r.age}},
-    reset(r){r.idle=1;r.age=0;r.rel=-1;r.gate=0;r.ph.fill(0);r.y.fill(0);r.d.fill(0)},
+    reset(r){r.k.fill(0);r.idle=1;r.age=0;r.rel=-1;r.gate=0;r.ph.fill(0);r.y.fill(0);r.d.fill(0)},
     // for the picture: positions of the used targets, sources, cycles of the LFOs, time of the envelopes, number of the note
-    show(r){return{u:n?Array.from(use.subarray(0,ND),(v,i)=>v?M.u(r,i):null):null,s:SRC.map(s=>s.val(r,M)),ph:L.map((c,i)=>(c.mode==='free'?r.g[i]:c.mode==='one'?Math.min(r.ph[i],1-1e-9):r.ph[i])+c.phase),rn:r.rn,age:r.idle?-1:r.age,rel:r.rel,gate:r.gate}}};
+    show(r){return{u:n?Array.from(use.subarray(0,ND),(v,i)=>!v?null:DST[i].when==='run'?M.u(r,i):cl(bu[i]+r.k[i])):null,s:SRC.map(s=>s.val(r,M)),ph:L.map((c,i)=>(c.mode==='free'?r.g[i]:c.mode==='one'?Math.min(r.ph[i],1-1e-9):r.ph[i])+c.phase),rn:r.rn,age:r.idle?-1:r.age,rel:r.rel,gate:r.gate}}};
   const Q=PARAMS();M.GAP=Q.P.find(p=>p[0]==='gap')[8](Q.GAP);M.NUM=Q.NUM;return M}
 
 // data

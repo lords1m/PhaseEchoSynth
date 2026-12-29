@@ -108,7 +108,8 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
   function ask(r,p){ // Stoß beim Kernel bestellen; s läuft bis dahin genau auf einen Rasterpunkt
     const left=Math.max(SUB,p.at-now),wipe=wipes(r,p),fr0=r.fresh,sum0=r.sum,X=M.on?look(r,p,p.at):null,A=X?X.A:p.A,raw=X&&M.cloud&&wipe?1:0,u=X?X.u:groups(),q=X&&X.path?X.q:Math.round((r.s+r.al*left/sr)/D),keep=wipe?0:1-(1-P.keep)*Math.min(1,A/TAU/3),id0=wipe?key(A,p.k):'',hitc=id0&&cache.get(id0);
     if(wipe){r.fresh=0;r.sum=0}r.sum=r.sum*(keep>0?1:0)+A/p.k;const id=++ids;if(hitc){cache.delete(id0);cache.set(id0,hitc)}
-    r.next={id,T:hitc||{id,rows:0,ch:[],key:id0},at:p.at,q,s0:r.s,t0:now,A,k:p.k,keep,wipe,f:p.f,hold:p.hold,sq:p.sq,x:p.x,xs:p.xs,p,lg:p.lg,sum0,fr0,u,sig:X?X.sig:P.temp*TAU,gam:P.lor*TAU,form:P.form?P.form.id:0,raw,env:null,path:X?X.path:0};
+    r.next={id,T:hitc||{id,rows:0,ch:[],key:id0},at:p.at,q,s0:r.s,t0:now,A,k:p.k,keep,wipe,f:p.f,hold:p.hold,sq:p.sq,x:p.x,xs:p.xs,p,lg:p.lg,sum0,fr0,u,sig:X?X.sig:P.temp*TAU,gam:P.lor*TAU,form:P.form?P.form.id:0,raw,env:null,path:X?X.path:0,ky:null};
+    if(X){const k=r.next.ky=W.y.slice();k[T.force]=Math.log(A/TAU/.1)/Math.log(100)-M.bu[T.force]} // for the picture: what this kick takes
     if(raw){const e=r.tab&&r.tab.env===r.e0&&r.e0?r.e1||=new Float32Array(J+2):r.e0||=new Float32Array(J+2);r.next.env=cloud(e,r.next.sig,r.next.gam,u)}
     if(!(hitc&&p.skip))job({ring:r.n,id,q,A,k:p.k,keep,raw,sig:r.next.sig,gam:r.next.gam,dif:X?X.dif:P.forget,w:0,mute:!!hitc,wave:P.form?P.form.t:null,u:r.next.u})}
   function render(L,R){
@@ -126,7 +127,7 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
             const old=r.tab;r.tab=X;r.next=null;if(old)drop(old.T);if(X.f)r.f=X.f;if(X.hold)r.held=1;if(X.lg)X.lg.at=now;
             if(X.wipe){for(let h=1;h<=H;h++){const c=r.zr[h],q=r.zi[h],a=r.cr[h];r.cr[h]=a*c-r.ci[h]*q;r.ci[h]=a*q+r.ci[h]*c}r.zr.fill(1);r.zi.fill(0)}
             r.x=X.x||null;r.xs=X.xs;r.x0=now;r.xi=0;r.pb=1;r.gain=r.x&&r.x[2]>=0?.45+1.1*r.x[2]:1;r.tilt=r.x?Math.max(-.01,(.5-r.x[3])*.09):0;
-            M.prop(r.m,X.p.m);M.start(r.m,r.held);M.cur=r.m;r.sh=-2;r.sg=X.sig/TAU;
+            M.prop(r.m,X.p.m);M.start(r.m,r.held);if(X.ky)r.m.k.set(X.ky);else r.m.k.fill(0);M.cur=r.m;r.sh=-2;r.sg=X.sig/TAU;
             r.s=0;r.U=X.u?X.u[X.u.length-1]:0;r.A=X.A;r.on=1;r.xf=1;r.al=mv(r,T.flow,P.flow);r.hs=0;r.lfo=0;
             // view: number of the table, which other rings can use also
             ev({kick:r.n,view:X.T.id,at:now-n0,q:X.q*D,A:X.A,k:X.k,keep:X.keep,wipe:X.wipe,n:now,sig:X.sig,gam:X.gam,f:r.f,form:X.form,u:X.u,raw:X.raw})}

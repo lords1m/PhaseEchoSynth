@@ -1,7 +1,7 @@
 // Tools for realistic pictures: photographic light, exact particles as real geometry, camera lens
 import * as T from 'three';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
-import {r,rho,NR,NP,TAU,mk,S as SET} from './sim.js';
+import {r,rho,NR,NP,TAU,mk,V as SET} from './sim.js';
 // one invalid pixel would spread through the glare: replace it
 T.ShaderChunk.opaque_fragment='if(!(dot(abs(outgoingLight),vec3(1.))<2e4))outgoingLight=vec3(.05);\n'+T.ShaderChunk.opaque_fragment;
 export {T};

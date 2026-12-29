@@ -1,0 +1,10 @@
+// The state of the scene with the silent preview, without a browser: the kernel runs in this thread.
+import test from 'node:test';import assert from 'node:assert/strict';
+globalThis.matchMedia=()=>({matches:false});globalThis.document={hidden:false};globalThis.window=globalThis;delete globalThis.Worker;URL.createObjectURL=()=>{throw Error('no worker')};
+const M=await import('../src/sim.js'),{link,emptyMod}=await import('../src/mod.js'),{P,u0,v0}=await import('../src/params.js');const{S,V,r,cx,tick,push,changed}=M,wait=()=>new Promise(f=>setTimeout(f,1));
+let t=performance.now();const go=async s=>{for(let i=0;i<s*50;i++){t+=20;tick(t,.02);await wait()}},near=(a,b,e,m='')=>assert.ok(Math.abs(a-b)<=e,`${m} ${a} ≠ ${b}`),row=i=>P.find(p=>p[0]===i);
+const fresh=async(set,con,mac=1)=>{Object.assign(S,M.DEF,set);S.mod=emptyMod();S.mod.mac[0].v=mac;for(const[d,a]of con)link(S.mod,'mac1',d,a);push();changed('mod');t+=20000;await go(.6)};
+test('without connections the scene shows the controls',async()=>{await fresh({},[]);assert.ok(r.on);for(const p of P)assert.equal(V[p[0]],S[p[0]]);near(r.sig,.55*2*Math.PI,1e-6)});
+test('the scene shows the modulated values, the controls keep theirs',async()=>{await fresh({},[['pick',.2],['halt',-.5],['vol',-.3],['forget',.2],['str',.5]]);near(V.pick,v0(row('pick'),u0(row('pick'),1.1)+.2),1e-6);near(V.halt,.4,1e-6);near(V.vol,.5,1e-3);near(V.forget,.4,1e-6);near(V.str,.5,1e-6);assert.equal(S.pick,1.1);assert.equal(S.str,0);const R=M.now();assert.ok(R&&Math.abs(R[3]-3)>.05);
+  S.mod=emptyMod();push();await go(.1);assert.equal(V.pick,1.1);assert.equal(M.now(),undefined)});
+test('a modulated spread gives the same density as the control',async()=>{const p=row('temp'),d=u0(p,1.8)-u0(p,.55);await fresh({temp:1.8},[]);const a=[.05,.1,.2].flatMap(s=>[1,2,5].flatMap(h=>cx(h,s))),sg=r.sig;await fresh({},[['temp',d]]);near(r.sig,sg,1e-5);assert.equal(r.e.raw,1);near(V.temp,1.8,1e-6);[.05,.1,.2].flatMap(s=>[1,2,5].flatMap(h=>cx(h,s))).forEach((x,i)=>near(x,a[i],2e-3,'value '+i));assert.ok(a.some(x=>Math.abs(x)>.05))});
