@@ -32,6 +32,8 @@ Each control changes the part of the scene that does the same function.
 
 A pattern can use its own shapes. When you select a different pattern, your shapes come back.
 
+The scene follows the sound that you hear: each kick, the lights of the steps and the meter wait for the output delay that the browser reports (for example with a wireless headphone). In a melody, the scene shows the newest note, and of a chord the highest note. When this note is over, the scene shows the loudest note that you still hear. The meter shows the level of all notes together.
+
 When there is no sound, the scene shows a silent preview with the current settings. The pin picture includes diffusion only after the last kick.
 
 ## Presets

@@ -90,8 +90,9 @@ const held=new Set();function hit(k,u,id){u=Math.round(Math.max(0,Math.min(1,u))
 function lift(id){if(held.delete(id)&&!held.size)off()}
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;const d=/^Digit([1-8])$/.exec(e.code);if(d)hit(+d[1],e.shiftKey?.44:.78,e.code);else if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();go(playing?0:1)}});addEventListener('keyup',e=>lift(e.code));addEventListener('blur',()=>[...held].forEach(lift));
 // in a melody the 16 lights show the position in the bar, and the pitch output shows the note
-bus.note=(i,ms)=>setTimeout(()=>{const o=S.song;if(!playing||!o||!o.ev[i])return;const e=o.ev[i];document.querySelector('.st.now')?.classList.remove('now');document.querySelectorAll('.st')[Math.floor(e.t%o.bar/o.bar*16+.01)]?.classList.add('now');if(e.ring===0)$('state').dataset.note=note(mf(e.n+S.root-48))},ms);
-bus.step=(i,ms)=>setTimeout(()=>{if(!playing)return;document.querySelector('.st.now')?.classList.remove('now');document.querySelectorAll('.st')[i]?.classList.add('now')},ms);
+// the events come at the moment when you hear them
+const lamp=i=>{document.querySelector('.st.now')?.classList.remove('now');document.querySelectorAll('.st')[i]?.classList.add('now')};
+bus.note=i=>{const o=S.song,e=playing&&o&&o.ev[i];if(e)lamp(Math.floor(e.t%o.bar/o.bar*16+.01))};bus.step=i=>{if(playing&&!S.song)lamp(i)};
 $('pick').onclick=e=>{const d=e.target.dataset.go;if(d)design(d)};
 // preset manager. The output level is not part of a preset.
 const LIB=library(P.filter(p=>p[0]!=='vol').map(p=>[p[0],p[3],p[4],DEF[p[0]]])),lb=$('lb');let edit='',back=null;
@@ -121,4 +122,4 @@ $('lbfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
   tellLib(m.added?`Presets added: ${m.added}.`+(m.known?` Already in the list: ${m.known}.`:'')+(m.kept?'':LOST):m.known?'All presets of this file are in the list already.':'This file does not contain presets.');rows()};
 LIB.onChange(()=>{back=null;$('lbundo').hidden=true;if(!edit)rows()});
 S.preset='0';S.song=null;S.steps=parse(PR[0][4]);const h0=location.hash.slice(1);design(NAMES.some(n=>n[0]===h0)?h0:'glass');addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==cur&&NAMES.some(n=>n[0]===h))design(h)});
-let mr=-1,last=performance.now();const loop=()=>{requestAnimationFrame(loop);const t=performance.now(),dt=Math.min(.1,(t-last)/1e3);last=t;tick(t,dt);show.draw(t,dt);place(t);bars();if(mr!==mk.rev){mr=mk.rev;if(!DR.mask)wave('mask')}const mel=playing&&S.song;$('state').textContent=mel?($('state').dataset.note||''):r.src==='P'?'preview, no sound':!r.on?'empty':Math.abs(r.now)>3.98?'empty':r.peak-1<.12?'silence':'sound'};loop();
+let mr=-1,last=performance.now();const loop=()=>{requestAnimationFrame(loop);const t=performance.now(),dt=Math.min(.1,(t-last)/1e3);last=t;tick(t,dt);show.draw(t,dt);place(t);bars();if(mr!==mk.rev){mr=mk.rev;if(!DR.mask)wave('mask')}const mel=playing&&S.song;$('state').textContent=mel&&r.src==='A'&&r.on&&r.out>.0015?note(r.f):r.src==='P'?'preview, no sound':!r.on?'empty':r.out<.0015?'silence':'sound'};loop();
