@@ -1,14 +1,18 @@
 // Sound engine and exact particle state. All four designs use this module.
 import {CFG,makeKernel,makePlayer} from './engine.js';
-import {contour,ratios} from './shapes.js';
+import {contour,ratios,body} from './shapes.js';
+import {PARAMS,P} from './params.js';import {REG,makeMods,emptyMod} from './mod.js';
 export const TAU=Math.PI*2,{J,D,VH}=CFG(),NP=30000;
 const src0=f=>`const ${f.name}=${f};`; // keeps the name after the build
-export const S={temp:.55,lor:0,forget:0,flow:1,halt:.9,pick:1.1,vol:.8,width:.15,breath:.4,lift:.5,root:48,bpm:60,steps:Array(16).fill(null),preset:0,form:null,mask:null,num:1,gap:0,str:0,kind:'bell'};
-export const DEF={temp:.55,lor:0,forget:0,flow:1,halt:.9,pick:1.1,vol:.8,num:1,gap:0,str:0};
+export const DEF=Object.fromEntries(P.map(p=>[p[0],p[7]]));
+export const S={...DEF,lor:0,width:.15,breath:.4,lift:.5,root:48,bpm:60,steps:Array(16).fill(null),preset:0,form:null,mask:null,kind:'bell',mod:emptyMod()};
 export const mf=m=>440*2**((m-69)/12);
 // partials: table of frequency ratios, new only after a change
 let PT=null,pk0='';export const part=()=>{const k=S.str?S.kind+S.str:'';if(k!==pk0){pk0=k;const t=ratios(S.kind,S.str);PT=t&&{id:(part.n=(part.n||0)+1),r:t}}return PT};
-const pars=()=>({num:S.num,gap:S.gap**2*TAU,part:part(),temp:S.temp,lor:S.lor,forget:S.forget**2,flow:S.flow,halt:S.halt,pick:S.pick/57.2958,vol:S.vol,width:S.width,breath:S.breath,lift:S.lift,rep:1,keep:1,form:S.form&&{id:S.form.id,t:S.form.t,hold:S.form.hold},mask:S.mask&&{id:S.mask.id,g:S.mask.g}});
+// ln(ratio / h) of the partials, only when the partial shift is modulated
+let BT=null,bk='';const bodyOf=()=>{if(!S.mod.con.some(c=>c.dst==='str'))return null;if(bk!==S.kind){bk=S.kind;BT=body(bk)}return BT};
+// ui: positions of the controls, for the modulation
+const pars=()=>({...Object.fromEntries(P.map(p=>[p[0],p[8](S[p[0]])])),part:part(),body:bodyOf(),mod:S.mod,ui:Object.fromEntries(P.map(p=>[p[0],S[p[0]]])),bpm:S.bpm,lor:S.lor,width:S.width,breath:S.breath,lift:S.lift,rep:1,keep:1,form:S.form&&{id:S.form.id,t:S.form.t,hold:S.form.hold},mask:S.mask&&{id:S.mask.id,g:S.mask.g}});
 // shapes: curves for the particles, contour of the pickup for the picture
 const WV=new Map();export const mk={v:new Float32Array(360),rev:0};let mw='';const cont=()=>{const k=(S.mask?S.mask.id:0)+'/'+S.pick;if(k===mw)return;mw=k;contour(S.mask,S.pick/57.2958,mk.v);mk.rev++};
 export function shape(kind,o){S[kind]=o;if(kind==='form'&&o)WV.set(o.id,o.w);push();changed(kind)}
@@ -72,7 +76,7 @@ export const send=m=>node?node.port.postMessage(m):main?.msg(m);
 export const push=()=>{send({set:pars()});pv.msg({set:pars()})};
 export function audio(){if(ctx){if(ctx.state!=='running')ctx.resume();return boot}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return Promise.reject();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   ctx=new AC({latencyHint:'interactive'});ctx.resume();const K=kernel('A',m=>main?.msg(m));return boot=(async()=>{try{if(!K.w)throw 0;
-    const code=src0(CFG)+src0(makePlayer)+`registerProcessor('ring',class extends AudioWorkletProcessor{constructor(){super();const P=this.port;let W;this.p=${makePlayer.name}(sampleRate,(m,t)=>W.postMessage(m,t||[]),e=>P.postMessage({ev:e,t:currentTime}));this.c=0;P.onmessage=e=>{const d=e.data;if(d.port){W=d.port;W.onmessage=e=>this.p.msg(e.data)}else this.p.msg(d)}}process(i,o){const[L,Q]=o[0];this.p.render(L,Q||new Float32Array(L.length));if(++this.c%6==0)this.port.postMessage({st:this.p.state(),t:currentTime+L.length/sampleRate});return true}})`;
+    const code=src0(CFG)+src0(PARAMS)+src0(REG)+src0(makeMods)+src0(makePlayer)+`registerProcessor('ring',class extends AudioWorkletProcessor{constructor(){super();const P=this.port;let W;this.p=${makePlayer.name}(sampleRate,(m,t)=>W.postMessage(m,t||[]),e=>P.postMessage({ev:e,t:currentTime}));this.c=0;P.onmessage=e=>{const d=e.data;if(d.port){W=d.port;W.onmessage=e=>this.p.msg(e.data)}else this.p.msg(d)}}process(i,o){const[L,Q]=o[0];this.p.render(L,Q||new Float32Array(L.length));if(++this.c%6==0)this.port.postMessage({st:this.p.state(),t:currentTime+L.length/sampleRate});return true}})`;
     await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));const n=new AudioWorkletNode(ctx,'ring',{numberOfInputs:0,outputChannelCount:[2]}),c=new MessageChannel();K.w.postMessage({port:c.port1},[c.port1]);n.port.postMessage({port:c.port2},[c.port2]);n.port.onmessage=e=>e.data.ev?heard(e.data.t,e.data.ev):heardState(e.data.t,e.data.st);n.connect(ctx.destination);node=n}
     catch{let at=ctx.currentTime;main=makePlayer(ctx.sampleRate,K.job,e=>heard(at,e));const p=ctx.createScriptProcessor(1024,0,2);window._sp=p;p.onaudioprocess=e=>{at=e.playbackTime;main.render(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1));heardState(at+e.outputBuffer.duration,main.state())};p.connect(ctx.destination)}push()})()}
 export let playing=0;

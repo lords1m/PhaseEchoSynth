@@ -42,7 +42,7 @@ export function readMidi(u8,name=''){const d=new DataView(u8.buffer,u8.byteOffse
   for(const n of notes.slice(0,8000)){const t=beat(n.t),d=Math.max(.06,beat(n.t+n.d)-t),free=i=>!V[i]||V[i].t+V[i].d<=t+.01;let r=top(n)&&free(0)?0:-1;for(let i=1;r<0&&i<VOICES;i++)if(free(i))r=i;
     // no free ring: take the oldest note whose key is up (the pedal holds it), then the oldest note
     if(r<0){const age=i=>V[i].t+(V[i].up>t?1e9:0);r=1;for(let i=2;i<VOICES;i++)if(age(i)<age(r))r=i;if(V[r].t>t-.01)continue}
-    if(V[r])V[r].d=Math.min(V[r].d,Math.max(.02,t-V[r].t-.02));const e={t,d,ring:r,n:n.n,a:+(1.3*2**(Math.round(n.v/16)/4.2)).toFixed(2)};
+    if(V[r])V[r].d=Math.min(V[r].d,Math.max(.02,t-V[r].t-.02));const e={t,d,ring:r,n:n.n,a:+(1.3*2**(Math.round(n.v/16)/4.2)).toFixed(2),v:+(n.v/127).toFixed(3)};
     const x=n.x;if(x.length>4||x[1]||x[2]>=0||x[3]!==.5)e.x=x.map((q,i)=>i%4?+q.toFixed(3):+(beat(q)-t).toFixed(3));
     V[r]=Object.assign(e,{up:beat(n.up)});ev.push(e)}
   const last=Math.max(beat(end),...ev.map(e=>e.t+e.d)),bar=sig>0?sig:4;return{id:++ids,name:title||name,bpm:Math.round(6e7/u0),bar,len:Math.max(bar,Math.ceil((last-.02)/bar)*bar),ev}}

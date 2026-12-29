@@ -1,0 +1,17 @@
+{
+ "live": {
+  "blocks": 676,
+  "peak": 0.7914,
+  "sha256": "ada18374a95ce7b212ac8986c748dba15618e332b402aaec1f42ab3a1b6cdb66"
+ },
+ "steps": {
+  "blocks": 895,
+  "peak": 0.4244,
+  "sha256": "8803f9cfcecd46170fb87f47f99e50b11628a06340c44cacd0a006dec545e90a"
+ },
+ "song": {
+  "blocks": 900,
+  "peak": 0.9,
+  "sha256": "fb1cbc38d8f015e0df3b938ee1eeff5398a59f835e92b2323f5e5391e41ead7b"
+ }
+}

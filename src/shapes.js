@@ -36,3 +36,5 @@ const BAR=[4.73004,7.8532,10.99561,14.13717];
 const BODY={string:['Stiff string',list(h=>h*Math.sqrt((1+.002*h*h)/1.002))],bar:['Metal bar',list(h=>((BAR[h-1]||(h+.5)*Math.PI)/BAR[0])**2)],plate:['Metal plate',list(h=>plate[h-1])],drum:['Drumhead',list(h=>DRUM[h-1])],bell:['Bell',list(h=>BELL[h-1]||8.2*((h-3)/9)**1.4)]};
 export const BNAME=Object.fromEntries(Object.entries(BODY).map(([k,v])=>[k,v[0]]));
 export const ratios=(kind,a)=>a?list(h=>h**(1-a)*BODY[kind][1][h]**a):null;
+// the same for the modulation: ln(ratio / h) at 100 %, then ratio = h · exp(a · body)
+export const body=kind=>list(h=>Math.log(BODY[kind][1][h]/h));
