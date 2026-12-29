@@ -1,5 +1,5 @@
 // Your presets: checked data in the storage of the browser. No user interface here.
-import {KICKS,MASKS,BNAME} from './shapes.js';
+import {KICKS,MASKS,BNAME} from './shapes.js';import {cleanMod} from './mod.js';
 const KEY='phase-echo-presets',N=512,isN=v=>typeof v==='number'&&Number.isFinite(v),num=(v,a,b,d)=>isN(v)?Math.max(a,Math.min(b,v)):d,has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 const text=(v,n)=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,n):'';
 // a curve that you made: 512 values, largest value 1
@@ -9,7 +9,7 @@ const curve=(v,list,d)=>has(list,v)?v:v&&Array.isArray(v.t)&&v.t.length===N&&v.t
 // data from a file can be wrong: keep only known fields with permitted values. ranges = [[id, min, max, default]]
 export function clean(o,ranges){if(!o||typeof o!=='object'||!o.set||typeof o.set!=='object')return null;const s=Array.isArray(o.steps)?o.steps:[];
   return{name:text(o.name,40)||'Preset',set:Object.fromEntries(ranges.map(([i,a,b,d])=>[i,num(o.set[i],a,b,d)])),kind:has(BNAME,o.kind)?o.kind:'bell',form:curve(o.form,KICKS,'sine'),mask:curve(o.mask,MASKS,'point'),
-    root:Math.round(num(o.root,24,72,48)),bpm:Math.round(num(o.bpm,40,180,60)),steps:Array.from({length:16},(_,i)=>{const x=s[i];return x&&isN(x.k)&&isN(x.a)?{k:Math.round(num(x.k,1,8)),a:num(x.a,.1,10)}:null}),mel:text(o.mel,200)}}
+    root:Math.round(num(o.root,24,72,48)),bpm:Math.round(num(o.bpm,40,180,60)),steps:Array.from({length:16},(_,i)=>{const x=s[i];return x&&isN(x.k)&&isN(x.a)?{k:Math.round(num(x.k,1,8)),a:num(x.a,.1,10)}:null}),mel:text(o.mel,200),mod:cleanMod(o.mod)}}
 export function library(ranges){
   let list=[],c=0;const id=()=>Date.now().toString(36)+(c++).toString(36)+Math.random().toString(36).slice(2,6);
   const read=t=>{const d=JSON.parse(t),a=Array.isArray(d)?d:d?.presets;if(!Array.isArray(a))throw Error('no list');return a.map(o=>{const p=clean(o,ranges);return p&&{id:typeof o.id==='string'&&/^\w{1,40}$/.test(o.id)?o.id:id(),...p}}).filter(Boolean)};

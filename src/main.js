@@ -5,7 +5,7 @@ import {S,DEF,mf,push,send,run,kick,off,changed,tick,seqMsg,playing,bus,r,TAU} f
 import {P,u0,v0,GAP,NUM} from './params.js';import {NOTE} from './notes.js';
 import {readMidi} from './midi.js';import {cue} from './sim.js';
 import m1 from '../midi/bach-prelude-c.mid';import m2 from '../midi/beethoven-ode-to-joy.mid';import m3 from '../midi/greensleeves.mid';import m4 from '../midi/night-arpeggio.mid';import m6 from '../midi/debussy-clair-de-lune.mid';import m5 from '../midi/low-pulse.mid';
-import {stage} from './scenes.js';import {library,pack} from './presets.js';
+import {stage} from './scenes.js';import {library,pack} from './presets.js';import {cleanMod} from './mod.js';
 const $=i=>document.getElementById(i),NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],note=f=>{const m=Math.round(69+12*Math.log2(f/440));return NN[m%12]+(Math.floor(m/12)-1)};
 const parse=t=>{const a=Array(16).fill(null);t.split(' ').forEach(x=>{const[i,k,v]=x.split(':').map(Number);a[i]={k,a:v}});return a};
 const PR=[['Quiet trigger',{},48,60,'0:1:3 3:7:0.9'],['Echo drum',{temp:2.2,pick:3.1},36,125,'0:1:9 2:2:1.7 8:1:9 10:2:1.7'],['Ghost interval',{temp:.35,pick:.4},33,75,'0:4:4 3:6:2'],['Cross pattern',{temp:.9,pick:1.5},45,112,'0:1:6 3:3:1.2 6:2:3 8:5:1.5 11:1:5 13:4:0.9'],['Hollow bass',{temp:.5,pick:1.6,form:'square',mask:'heads'},33,118,'0:1:5 3:1:1.4 4:1:5 7:2:3 10:1:5 12:1:2.4 14:3:3'],['Talking ring',{temp:.35,pick:.8,form:'saw',mask:'va'},45,96,'0:1:4 3:2:1.5 6:1:4 8:1:6 11:3:2 14:2:3'],
@@ -55,7 +55,7 @@ async function go(v){await run(v);labels();if(!v)document.querySelector('.st.now
 function design(d){cur=d;document.body.dataset.d=d;$('ui').innerHTML=L[d]();$('info').href='info.html?from='+d;document.querySelectorAll('#pick [data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===d));try{show.show(d)}catch(e){console.error(e)}P.forEach(paint);labels();paintSteps();wire();try{history.replaceState(null,'','#'+d)}catch{}}
 // v: number of a pattern, 'm' + number of a melody, 'u' + id of your preset
 function choose(v){if(v==='open'){$('preset').value=S.preset;$('file').click();return}const U=v[0]==='u'&&LIB.get(v.slice(1));if(v[0]==='u'&&!U)return;
-  const M=U?U.mel&&MEL.find(o=>o.song.name===U.mel):v[0]==='m'&&MEL[+v.slice(1)],p=U?[0,{...U.set,kind:U.kind,form:U.form,mask:U.mask},U.root,U.bpm]:M?[0,M.p,48,M.song.bpm]:PR[+v];S.preset=v;S.song=M?M.song:null;
+  const M=U?U.mel&&MEL.find(o=>o.song.name===U.mel):v[0]==='m'&&MEL[+v.slice(1)],p=U?[0,{...U.set,kind:U.kind,form:U.form,mask:U.mask,mod:U.mod},U.root,U.bpm]:M?[0,M.p,48,M.song.bpm]:PR[+v];S.preset=v;S.song=M?M.song:null;S.mod=cleanMod(p[1].mod);
   Object.entries({...DEF,...p[1],vol:S.vol}).forEach(([i,v])=>{if(P.some(q=>q[0]===i))put(i,v)});
   for(const i of['form','mask']){let w=p[1][i];if(w){BY[i]||={v:SEL[i],o:OWN[i]};if(w.t){const o=own(i,w.name,w.t);if(o)OWN[i]=o;w=o?'own':i==='form'?'sine':'point'}pickShape(i,w,1)}else if(BY[i]){OWN[i]=BY[i].o;pickShape(i,BY[i].v,1);BY[i]=null}}
   nt=0;S.root=p[2];S.bpm=p[3];if(p[1].kind)S.kind=p[1].kind;push();bars();if(U)S.steps=U.steps.map(s=>s&&{...s});else if(!M)S.steps=parse(p[4]);paintSteps();send({tune:{ring:0,f:mf(S.root)}});go(1);
@@ -94,7 +94,7 @@ bus.note=i=>{const o=S.song,e=playing&&o&&o.ev[i];if(e)lamp(Math.floor(e.t%o.bar
 $('pick').onclick=e=>{const d=e.target.dataset.go;if(d)design(d)};
 // preset manager. The output level is not part of a preset.
 const LIB=library(P.filter(p=>p[0]!=='vol').map(p=>[p[0],p[3],p[4],DEF[p[0]]])),lb=$('lb');let edit='',back=null;
-const snap=()=>{const c=i=>SEL[i]==='own'?{name:OWN[i].name,t:OWN[i].src}:SEL[i];return{set:Object.fromEntries(P.filter(p=>p[0]!=='vol').map(p=>[p[0],S[p[0]]])),kind:S.kind,form:c('form'),mask:c('mask'),root:S.root,bpm:S.bpm,steps:S.steps,mel:S.song?S.song.name:''}};
+const snap=()=>{const c=i=>SEL[i]==='own'?{name:OWN[i].name,t:OWN[i].src}:SEL[i];return{set:Object.fromEntries(P.filter(p=>p[0]!=='vol').map(p=>[p[0],S[p[0]]])),kind:S.kind,form:c('form'),mask:c('mask'),root:S.root,bpm:S.bpm,steps:S.steps,mel:S.song?S.song.name:'',mod:S.mod}};
 const LOST=' The browser cannot keep it after you close the page. Export your presets to a file.';
 function mine(){const g=$('mine');g.replaceChildren(...LIB.all.map(p=>new Option(p.name,'u'+p.id)));g.hidden=!LIB.all.length;if(S.preset[0]==='u'&&!LIB.get(S.preset.slice(1)))S.preset='';$('preset').value=S.preset}
 function tellLib(t,undo){back=undo||null;$('lbmsg').textContent=t;$('lbundo').hidden=!undo}

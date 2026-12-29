@@ -102,3 +102,7 @@ export function cleanMod(o){const e=emptyMod();if(!o||typeof o!=='object')return
 // connections in a feedback loop. They are permitted: the loop uses the value of the last block, and each value has its limits
 export function loops(mod){const con=mod.con.filter(c=>c.on),next=c=>con.filter(q=>c.dst==='c'+q.id||(/\.rate$/.test(c.dst)&&(q.src===c.dst.slice(0,4)||q.via===c.dst.slice(0,4)))),bad=new Set();
   for(const c of con){const seen=new Set(),todo=next(c);while(todo.length){const q=todo.pop();if(q===c){bad.add(c.id);break}if(!seen.has(q)){seen.add(q);todo.push(...next(q))}}}return bad}
+// change the matrix. link: the connection from src to dst, new if there is none (null: the matrix is full)
+export function link(mod,src,dst,amt=.25){let c=mod.con.find(c=>c.src===src&&c.dst===dst);if(c)return c;if(mod.con.length>=MAX)return null;c={id:1+Math.max(0,...mod.con.map(c=>c.id)),src,dst,amt,curve:0,via:'',on:1};mod.con=[...mod.con,c];return c}
+// remove a connection and the connections to its depth
+export function unlink(mod,id){mod.con=mod.con.filter(c=>c.id!==id);for(const c of mod.con.filter(c=>c.dst==='c'+id))unlink(mod,c.id)}
