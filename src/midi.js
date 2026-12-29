@@ -33,7 +33,7 @@ export function readMidi(u8,name=''){const d=new DataView(u8.buffer,u8.byteOffse
   if(!notes.length)throw Error('This MIDI file has no notes.');
   // all tempo changes become beats at the first tempo
   tempo.sort((a,b)=>a[0]-b[0]);if(!tempo.length||tempo[0][0]>0)tempo.unshift([0,500000]);const u0=tempo[0][1],beat=t=>{let s=0;for(let i=0;i<tempo.length&&tempo[i][0]<t;i++)s+=(Math.min(t,tempo[i+1]?.[0]??t)-tempo[i][0])*tempo[i][1]/u0;return s/div};
-  // ring 0, which the scene shows, gets the channel with the highest notes. With MPE each note has its own channel: then it gets the highest note.
+  // ring 0 gets the channel with the highest notes. With MPE each note has its own channel: then it gets the highest note.
   const mean=new Map();for(const n of notes){const m=mean.get(n.c)||[0,0];m[0]+=n.n;m[1]++;mean.set(n.c,m)}const lead=[...mean].sort((a,b)=>b[1][0]/b[1][1]-a[1][0]/a[1][1])[0][0];
   const top=n=>mpe?n.top:n.c===lead;
   notes.sort((a,b)=>a.t-b.t||(b.c===lead)-(a.c===lead)||b.n-a.n);
