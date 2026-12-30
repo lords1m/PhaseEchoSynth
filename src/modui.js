@@ -13,7 +13,7 @@ const commit=()=>{push();changed('mod');paintAll()};
 const amtOf=(c,v)=>{c.amt=Math.round(cl(v,-1,1)*200)/200};
 
 /* ---- controls ---- */
-const ring={dial:[48,5.5],knob:[53,5]}; // radius of the first arc and distance of the next one
+const ring={dial:[48,4],knob:[52,4]}; // radius of the first arc and distance of the next one
 function marks(c,b){const s=srcOf(c.src),a=c.amt;return s.bi(S.mod)?[cl(b-Math.abs(a)),cl(b+Math.abs(a))]:[cl(Math.min(b,b+a)),cl(Math.max(b,b+a))]}
 const base=(id,d)=>{const f=id.endsWith('.rate')&&S.mod.lfo[+id[3]-1];return id[0]==='c'?u0(CON,d.con.amt):f?cl(u0(d.p,f.sync?S.bpm/60/DIV[f.div]:f.rate)):u0(d.p,S[id]??d.p[7])};
 // arcs or bars for one element: the range of each connection in the colour of its source, and the point of the value now
@@ -27,7 +27,9 @@ function point(e){const d=e._d;if(!d)return;const u=r.mod?.u?.[DI[e.dataset.dst]
 export const paintMod=id=>{if(!A)return;const e=document.querySelector(`.c[data-dst="${id}"]`);if(e)paintTarget(e)};
 // the connection that the handle, Alt + arrow and the armed source change
 const mine=id=>S.mod.con.find(c=>c.dst===id&&c.src===(arm||last[id]))||S.mod.con.find(c=>c.dst===id);
-function connect(src,dst){const s=srcOf(src),d=dstOf(S.mod,dst);if(!s||!d)return null;const n=S.mod.con.length,c=link(S.mod,src,dst);if(!c){tell(`The matrix is full: ${MAX} connections.`);return null}last[dst]=src;if(S.mod.con.length>n)commit();
+// a short light at the control shows where the new connection is
+const joined=(dst,s)=>{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorAll(`[data-dst="${dst}"]`).forEach(e=>e.animate([{boxShadow:`0 0 0 2px oklch(.7 .15 ${s.hue})`},{boxShadow:`0 0 0 12px oklch(.7 .15 ${s.hue}/0)`}],{duration:420,easing:'ease-out'}))};
+function connect(src,dst){const s=srcOf(src),d=dstOf(S.mod,dst);if(!s||!d)return null;const n=S.mod.con.length,c=link(S.mod,src,dst);if(!c){tell(`The matrix is full: ${MAX} connections.`);return null}last[dst]=src;if(S.mod.con.length>n){commit();joined(dst,s)}
   tell(`${sname(s)} → ${d.name}: ${depth(c.amt)}. Drag to set the depth.`+(d.when==='run'?'':' '+WHY[d.when]));return c}
 const tune=(c,v)=>{amtOf(c,v);commit();tell(`${sname(srcOf(c.src))} → ${dstOf(S.mod,c.dst).name}: ${depth(c.amt)}`)};
 // drag up or right = more. Shift = fine
@@ -42,7 +44,10 @@ export function key(e,v){const id=e.dataset.dst,d=ARROW[v.key];if(v.key==='Conte
 export const wireTarget=e=>{e.addEventListener('contextmenu',v=>{v.preventDefault();menuFor(e)})};
 
 /* ---- sources ---- */
-export const bar=()=>`<div class="srcs" role="group" aria-label="Modulation sources"><button type="button" id="modt" aria-expanded="false" aria-controls="modp">Modulation</button><div class="chips">${SRC.map(s=>`<button type="button" class="src" data-s="${s.id}" aria-pressed="false" style="--h:${s.hue}" title="${s.hint||'Drag to a control, or select and then select a control'}"><i></i><span>${esc(sname(s))}</span></button>`).join('')}</div><p id="modmsg" role="status"></p></div>`;
+// the list shows the sources in groups. In a group with numbers the chip has only the number, or the short name that you gave to a macro
+const GRP={lfo:'LFO',env:'Env',mac:'Macro'},grp=s=>GRP[s.tab]||s.grp||'Note',short=s=>{const n=sname(s);return s.tab&&(n===s.name||n.length>8)?s.i+1+'':n};
+const chipOf=s=>`<button type="button" class="src" data-s="${s.id}" aria-pressed="false" aria-label="${esc(sname(s))}" style="--h:${s.hue}" title="${esc(sname(s))}: ${s.hint?s.hint[0].toLowerCase()+s.hint.slice(1):'drag to a control, or select and then select a control'}"><i></i><span>${esc(short(s))}</span></button>`;
+export const bar=()=>`<div class="srcs" role="group" aria-label="Modulation sources"><button type="button" id="modt" aria-expanded="false" aria-controls="modp">Modulation</button><div class="chips">${[...new Set(SRC.map(grp))].map(g=>`<div class="grp" role="group" aria-label="${g}"><small aria-hidden="true">${g}</small>${SRC.filter(s=>grp(s)===g).map(chipOf).join('')}</div>`).join('')}</div></div><p id="modmsg" role="status"></p>`;
 export const panel=()=>`<section class="modp" id="modp" aria-label="Modulation" hidden><header><div role="tablist" aria-label="Modulation">${TABS.map(([i,n])=>`<button type="button" role="tab" id="mt-${i}" data-t="${i}" aria-controls="modb">${n}</button>`).join('')}</div><button type="button" id="modx">Close</button></header><div id="modb" role="tabpanel" tabindex="-1"></div><div class="tgs" role="group" aria-label="More targets">${DST.filter(d=>!d.ctl&&!d.tab).map(d=>`<div class="tgt" data-dst="${d.id}" role="button" tabindex="0" aria-label="${d.name}${d.when==='run'?'':', per kick'}"><span>${d.name}</span>${d.when==='run'?'':`<small>${WHEN[d.when]}</small>`}<div class="tr"></div></div>`).join('')}</div></section>`;
 let mt=0;const tell=t=>{const e=$('modmsg');if(!e)return;e.textContent=t;clearTimeout(mt);if(!arm)mt=setTimeout(()=>e.textContent='',3500)};
 function setArm(id){arm=arm===id?'':id;document.body.classList.toggle('arming',!!arm);document.querySelectorAll('.src').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===arm));const s=srcOf(arm);document.body.style.setProperty('--ah',s?s.hue:0);
@@ -50,7 +55,7 @@ function setArm(id){arm=arm===id?'':id;document.body.classList.toggle('arming',!
 // drag a source to a target. A small move is a click. On a touch screen a move to the side scrolls the list
 let was2=null,was1=null; // the last two sources that were clicked: a double click on two different ones is no double click
 function chip(b){let g=null,o=null,x,y;const end=()=>{g?.remove();g=null;o?.classList.remove('over');o=null;document.body.classList.remove('arming2')};b.onpointerdown=v=>{if(v.button)return;x=v.clientX;y=v.clientY;b.setPointerCapture(v.pointerId)};
-  b.onpointermove=v=>{if(!b.hasPointerCapture(v.pointerId))return;if(!g){if(Math.hypot(v.clientX-x,v.clientY-y)<7)return;g=el(`<div id="ghost" style="--h:${srcOf(b.dataset.s).hue}">${esc(b.textContent)}</div>`);document.body.append(g);document.body.classList.add('arming2');document.body.style.setProperty('--ah',srcOf(b.dataset.s).hue)}g.style.transform=`translate(${v.clientX}px,${v.clientY}px)`;const t=document.elementFromPoint(v.clientX,v.clientY)?.closest('[data-dst]');if(t!==o){o?.classList.remove('over');o=t;o?.classList.add('over')}};
+  b.onpointermove=v=>{if(!b.hasPointerCapture(v.pointerId))return;if(!g){if(Math.hypot(v.clientX-x,v.clientY-y)<7)return;g=el(`<div id="ghost" style="--h:${srcOf(b.dataset.s).hue}">${esc(sname(srcOf(b.dataset.s)))}</div>`);document.body.append(g);document.body.classList.add('arming2');document.body.style.setProperty('--ah',srcOf(b.dataset.s).hue)}g.style.transform=`translate(${v.clientX}px,${v.clientY}px)`;const t=document.elementFromPoint(v.clientX,v.clientY)?.closest('[data-dst]');if(t!==o){o?.classList.remove('over');o=t;o?.classList.add('over')}};
   b.onpointerup=()=>{const t=o,was=g;end();if(!was)return;b._skip=1;setTimeout(()=>b._skip=0);if(t){const c=connect(b.dataset.s,t.dataset.dst);if(c&&t.isConnected)t.focus({preventScroll:true})}};b.onpointercancel=end;
   b.onclick=()=>{was2=was1;was1=b;if(!b._skip)setArm(b.dataset.s)};b.ondblclick=()=>{const s=srcOf(b.dataset.s);if(!s.tab||was2!==b)return;if(arm)setArm(arm);tab=s.tab;if(tab in sel)sel[tab]=s.i;toggle(1)}}
 
@@ -105,7 +110,7 @@ function curve(){const c=$('modc');if(!c)return;const b=c.getBoundingClientRect(
     if(m&&m.age>=0){let k,u;const T=m.rel>=0?m.age-m.rel:m.gate?-1:m.age-t[4];if(m.rel>=0||T>=0){k=5;u=T/e.r}else{k=0;while(k<4&&m.age>=t[k+1])k++;u=k===4?.5:(m.age-t[k])/(t[k+1]-t[k])}if(u<=1){const v=m.s[SRC.findIndex(s=>s.id==='env'+(i+1))];dot(q+w*(X[k]+(X[k+1]-X[k])*cl(u)),v)}}}}
 
 /* ---- all together ---- */
-function paintAll(){document.querySelectorAll('[data-dst]').forEach(e=>e.classList.contains('ch')||paintTarget(e));document.querySelectorAll('.src').forEach(b=>{const s=srcOf(b.dataset.s);b.querySelector('span').textContent=sname(s);b.classList.toggle('used',S.mod.con.some(c=>c.on&&(c.src===s.id||c.via===s.id)))});
+function paintAll(){document.querySelectorAll('[data-dst]').forEach(e=>e.classList.contains('ch')||paintTarget(e));document.querySelectorAll('.src').forEach(b=>{const s=srcOf(b.dataset.s);b.querySelector('span').textContent=short(s);b.setAttribute('aria-label',sname(s));b.classList.toggle('used',S.mod.con.some(c=>c.on&&(c.src===s.id||c.via===s.id)))});
   // while a pointer changes a value, the fields stay; only their numbers change
   const live=[...document.querySelectorAll('#modb :is(.fld,.pt2),#modmenu .fld')].some(e=>e.onpointermove);if(live)document.querySelectorAll('#modb .fld,#modmenu .fld').forEach(e=>e._draw());else{body();if(menu)keep(menu,fill)}document.querySelectorAll('#modb [data-dst]').forEach(paintTarget)}
 export const refresh=()=>{if($('modp'))paintAll()};

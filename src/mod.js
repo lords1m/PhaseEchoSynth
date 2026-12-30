@@ -9,16 +9,16 @@
 import {PARAMS} from './params.js';
 export function REG(){const{P,u0,v0}=PARAMS(),id=v=>v,sg=v=>v>0?'+':v<0?'−':'±',hz=v=>v.toFixed(v<1?2:v<10?1:0)+' Hz',pc=v=>Math.round(v*100)+' %',sec=v=>v<.0011?'0 ms':v<1?Math.round(v*1e3)+' ms':v.toFixed(1)+' s';
   const cap=x=>x<-1?-1:x>1?1:x;
-  // val(r, M): r = values of one note, M = functions of makeMods. bi(mod): the source goes from −1 to 1, not from 0 to 1. hue: colour in all designs
+  // val(r, M): r = values of one note, M = functions of makeMods. bi(mod): the source goes from −1 to 1, not from 0 to 1. hue: colour in all designs. grp: group in the list, if it is not a value of the note
   const lfo=(i,hue)=>({id:'lfo'+(i+1),name:'LFO '+(i+1),tab:'lfo',i,hue,bi:m=>!!m.lfo[i].bi,val:(r,M)=>M.lfo(r,i)}),env=(i,hue)=>({id:'env'+(i+1),name:'Env '+(i+1),tab:'env',i,hue,bi:()=>false,val:(r,M)=>M.env(r,i)}),mac=(i,hue)=>({id:'mac'+(i+1),name:'Macro '+(i+1),tab:'mac',i,hue,bi:()=>false,val:(r,M)=>M.mac[i]});
   const SRC=[lfo(0,250),lfo(1,215),lfo(2,185),env(0,145),env(1,115),mac(0,55),mac(1,40),mac(2,70),mac(3,25),
     {id:'vel',name:'Velocity',hue:5,hint:'Strength of the kick',bi:()=>false,val:r=>r.vel},
     {id:'key',name:'Key',hue:345,hint:'Pitch of the note, 0 at C4',bi:()=>true,val:r=>r.key},
     {id:'rnd',name:'Random',hue:325,hint:'New value for each note',bi:()=>true,val:r=>r.rnd},
     {id:'pad',name:'Pad',hue:305,hint:'Number of the pad, 1 to 8',bi:()=>false,val:r=>r.pad},
-    {id:'press',name:'Pressure',hue:285,hint:'MPE: channel pressure',bi:()=>false,val:r=>r.press},
-    {id:'timb',name:'CC 74',hue:270,hint:'MPE: timbre, 0 in the middle',bi:()=>true,val:r=>r.timb},
-    {id:'bend',name:'Bend',hue:90,hint:'MPE: pitch bend, ±1 = 12 semitones',bi:()=>true,val:r=>r.bend}];
+    {id:'press',name:'Pressure',grp:'MPE',hue:285,hint:'MPE: channel pressure',bi:()=>false,val:r=>r.press},
+    {id:'timb',name:'CC 74',grp:'MPE',hue:270,hint:'MPE: timbre, 0 in the middle',bi:()=>true,val:r=>r.timb},
+    {id:'bend',name:'Bend',grp:'MPE',hue:90,hint:'MPE: pitch bend, ±1 = 12 semitones',bi:()=>true,val:r=>r.bend}];
   // when: run = all the time, kick = value at the kick, cloud = value at a kick that starts a new cloud of particles. all: one value for all notes. jump: no smoothing at a kick
   const dst=(p,when='run',o)=>({id:p[0],name:p[1],p,when,all:0,jump:1,...o}),WHEN={temp:'cloud',num:'cloud',gap:'cloud'};
   const DST=[...P.map(p=>dst(p,WHEN[p[0]],{ctl:1,...(p[0]==='vol'?{all:1,jump:0}:{})})),
