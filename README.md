@@ -66,6 +66,9 @@ Targets are all controls, and in the panel **Kick strength**, **Pitch** (±24 se
 | Slow | **Shift** and drag | **Shift** + arrow keys |
 | Default value | double click | |
 | End, close | select the source again | **Esc** |
+| Matrix: next line, remove | | **↑** **↓**, **Delete** on the name |
+
+The **matrix** has one line for each connection: the number switches it on and off, the slider sets the depth, and the name opens source, target, via and curve. The two lists at the top show only the connections of one source or of one target. **Add** uses this source and this target. On a small screen, **All** at the bottom shows all sources at the same time.
 
 The patterns **Slow lens**, **Slingshot**, **Hard and soft** and **One hand** use the modulation. A pattern, a melody or a preset replaces the current connections.
 
@@ -73,7 +76,7 @@ New sources and targets are entries in `REG` in `src/mod.js`. The matrix, the pa
 
 ## Presets
 
-**Presets** in the navigation opens your presets in all four designs. You can save, load, update, rename and delete them. **Undo** takes back an update or a deletion. The presets are also in the list next to **Start**.
+**Presets** in the navigation opens your presets, the patterns and the melodies in all four designs. The small picture shows the strength of the 16 steps, or the number of notes in 16 parts of a melody. You can save, load, update, rename and delete your presets. “changed” marks a preset if the sound is different from the last load or save. **Undo** takes back an update or a deletion. The presets are also in the list next to **Start**.
 
 A preset contains the controls, the shapes (also drawn curves and curves from a sound file), the pitch, the tempo, the 16 steps, the modulation (sources, macros, connections) and the name of the melody. It does not contain the output level or the MIDI file. If the MIDI file is not open, the preset plays its 16 steps.
 

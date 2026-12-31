@@ -59,7 +59,7 @@ function choose(v){if(v==='open'){$('preset').value=S.preset;$('file').click();r
   const M=U?U.mel&&MEL.find(o=>o.song.name===U.mel):v[0]==='m'&&MEL[+v.slice(1)],p=U?[0,{...U.set,kind:U.kind,form:U.form,mask:U.mask,mod:U.mod},U.root,U.bpm]:M?[0,M.p,48,M.song.bpm]:PR[+v];S.preset=v;S.song=M?M.song:null;S.mod=cleanMod(p[1].mod);
   Object.entries({...DEF,...p[1],vol:S.vol}).forEach(([i,v])=>{if(P.some(q=>q[0]===i))put(i,v)});
   for(const i of['form','mask']){let w=p[1][i];if(w){BY[i]||={v:SEL[i],o:OWN[i]};if(w.t){const o=own(i,w.name,w.t);if(o)OWN[i]=o;w=o?'own':i==='form'?'sine':'point'}pickShape(i,w,1)}else if(BY[i]){OWN[i]=BY[i].o;pickShape(i,BY[i].v,1);BY[i]=null}}
-  nt=0;MU.refresh();S.root=p[2];S.bpm=p[3];if(p[1].kind)S.kind=p[1].kind;push();bars();if(U)S.steps=U.steps.map(s=>s&&{...s});else if(!M)S.steps=parse(p[4]);paintSteps();send({tune:{ring:0,f:mf(S.root)}});go(1);
+  nt=0;MU.refresh();S.root=p[2];S.bpm=p[3];if(p[1].kind)S.kind=p[1].kind;push();bars();if(U)S.steps=U.steps.map(s=>s&&{...s});else if(!M)S.steps=parse(p[4]);paintSteps();send({tune:{ring:0,f:mf(S.root)}});mark();go(1);
   if(U&&U.mel&&!M)say(`This preset uses the MIDI file “${U.mel}”. Open the file, then select the preset again. Now you hear the 16 steps.`)}
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const song=readMidi(new Uint8Array(await f.arrayBuffer()),f.name.replace(/\.midi?$/i,''));MEL.push({song,p:SOFT});$('mel').insertBefore(new Option(song.name,'m'+(MEL.length-1)),$('mel').lastChild);choose('m'+(MEL.length-1));labels()}catch(x){say(x instanceof RangeError?'The browser cannot read this MIDI file.':x.message)}};
 let st=0;const say=t=>{if($('lb').open){tellLib(t);return}$('msg').textContent=t;$('msg').hidden=false;clearTimeout(st);st=setTimeout(()=>$('msg').hidden=true,5000)};
@@ -96,31 +96,40 @@ const lamp=i=>{document.querySelector('.st.now')?.classList.remove('now');docume
 bus.note=i=>{const o=S.song,e=playing&&o&&o.ev[i];if(e)lamp(Math.floor(e.t%o.bar/o.bar*16+.01))};bus.step=i=>{if(playing&&!S.song)lamp(i)};
 $('pick').onclick=e=>{const d=e.target.dataset.go;if(d)design(d)};
 // preset manager. The output level is not part of a preset.
-const LIB=library(P.filter(p=>p[0]!=='vol').map(p=>[p[0],p[3],p[4],DEF[p[0]]])),lb=$('lb');let edit='',back=null;
+const LIB=library(P.filter(p=>p[0]!=='vol').map(p=>[p[0],p[3],p[4],DEF[p[0]]])),lb=$('lb');let edit='',back=null,ltab='u',more='',kept=''; // ltab: open list, more: preset with open actions, kept: the sound at the last load or save
 const snap=()=>{const c=i=>SEL[i]==='own'?{name:OWN[i].name,t:OWN[i].src}:SEL[i];return{set:Object.fromEntries(P.filter(p=>p[0]!=='vol').map(p=>[p[0],S[p[0]]])),kind:S.kind,form:c('form'),mask:c('mask'),root:S.root,bpm:S.bpm,steps:S.steps,mel:S.song?S.song.name:'',mod:S.mod}};
+const mark=()=>kept=JSON.stringify(snap()),isNew=()=>kept!==JSON.stringify(snap());
 const LOST=' The browser cannot keep it after you close the page. Export your presets to a file.';
 function mine(){const g=$('mine');g.replaceChildren(...LIB.all.map(p=>new Option(p.name,'u'+p.id)));g.hidden=!LIB.all.length;if(S.preset[0]==='u'&&!LIB.get(S.preset.slice(1)))S.preset='';$('preset').value=S.preset}
 function tellLib(t,undo){back=undo||null;$('lbmsg').textContent=t;$('lbundo').hidden=!undo}
 // the list. focus: data-a and id of the button that gets the focus
-function rows(focus){mine();$('lbnone').hidden=!!LIB.all.length;$('lbout').disabled=!LIB.all.length;$('lbname').placeholder=LIB.free('Preset 1');
+function rows(focus){mine();$('lbout').disabled=!LIB.all.length;$('lbname').placeholder=LIB.free('Preset 1');
+  document.querySelectorAll('.lbt [role=tab]').forEach(t=>{const on=t.dataset.t===ltab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1});$('lbb').setAttribute('aria-labelledby','lt-'+ltab);$('lbnone').hidden=ltab!=='u'||!!LIB.all.length;
+  // each line has a small picture: the strength of the 16 steps, or the number of notes in 16 parts of a melody
+  const pic=h=>`<svg viewBox="0 0 63 24" aria-hidden="true">${h.map((v,i)=>`<rect x="${i*4}" y="${22-20*v}" width="3" height="${2+20*v}"${v?'':' class="z"'}/>`).join('')}</svg>`,beat=s=>s.map(x=>x?.25+.75*Math.log(x.a/.1)/Math.log(100):0),dens=o=>{const h=Array(16).fill(0),T=o.len;for(const e of o.ev)h[Math.min(15,e.t/T*16|0)]++;const m=Math.max(...h);return h.map(v=>v/m)};
+  const ch=isNew(),con=m=>m?.con?.length?` · ${m.con.length} connection${m.con.length>1?'s':''}`:'',line=(v,id,n,meta,h)=>{const li=document.createElement('li'),on=S.preset===v,l=document.createElement('button');l.type='button';l.dataset.a='load';l.dataset.id=id;l.dataset.v=v;l.innerHTML=pic(h)+'<span><b></b><small></small></span>';l.querySelector('b').textContent=n;l.querySelector('small').textContent=meta+(on&&ch?' · changed':'');li.classList.toggle('on',on);if(on)l.setAttribute('aria-current','true');li.append(l);return li};
+  const song=o=>{const s=Math.round(o.len*60/o.bpm);return`${o.bpm} BPM`+(s?` · ${s/60|0}:${String(s%60).padStart(2,'0')}`:'')};
   const b=(a,p,t,l)=>{const e=document.createElement('button');e.type='button';e.dataset.a=a;e.dataset.id=p.id;e.textContent=t;if(l)e.setAttribute('aria-label',l);return e};
-  $('lblist').replaceChildren(...LIB.all.map(p=>{const li=document.createElement('li'),on=S.preset==='u'+p.id;li.classList.toggle('on',on);
-    if(edit===p.id){const n=document.createElement('input');n.value=p.name;n.maxLength=40;n.dataset.a='name';n.dataset.id=p.id;n.setAttribute('aria-label','New name for '+p.name);const end=ok=>{if(edit!==p.id)return;edit='';if(ok&&n.value.trim()&&n.value.trim()!==p.name){const k=LIB.change(p.id,{name:n.value});tellLib('Name changed.'+(k?'':LOST))}rows(ok===2||!ok?['rename',p.id]:null)};
+  $('lblist').replaceChildren(...ltab==='p'?PR.map((p,i)=>line(''+i,''+i,p[0],note(mf(p[2]))+' · '+p[3]+' BPM'+con(p[1].mod),beat(parse(p[4])))):ltab==='m'?MEL.map((o,i)=>line('m'+i,'m'+i,o.song.name,song(o.song),dens(o.song))):LIB.all.map(p=>{const on=S.preset==='u'+p.id;
+    if(edit===p.id){const li=document.createElement('li'),n=document.createElement('input');n.value=p.name;n.maxLength=40;n.dataset.a='name';n.dataset.id=p.id;n.setAttribute('aria-label','New name for '+p.name);const end=ok=>{if(edit!==p.id)return;edit='';if(ok&&n.value.trim()&&n.value.trim()!==p.name){const k=LIB.change(p.id,{name:n.value});tellLib('Name changed.'+(k?'':LOST))}rows(ok===2||!ok?['rename',p.id]:null)};
       n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();end(2)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end(0)}};n.onblur=()=>end(1);li.append(n);return li}
-    const l=b('load',p,p.name),s=document.createElement('small');s.textContent=p.mel||note(mf(p.root))+' · '+p.bpm+' BPM';l.append(s);if(on)l.setAttribute('aria-current','true');li.append(l);if(on)li.append(b('update',p,'Update',`Update ${p.name} with the current sound`));li.append(b('rename',p,'Rename','Rename '+p.name),b('delete',p,'Delete','Delete '+p.name));return li}));
+    const M=p.mel&&MEL.find(o=>o.song.name===p.mel),li=line('u'+p.id,p.id,p.name,(p.mel||note(mf(p.root))+' · '+p.bpm+' BPM')+con(p.mod),M?dens(M.song):beat(p.steps));
+    if(!on){const m=b('more',p,'⋯','Rename or delete '+p.name);m.setAttribute('aria-expanded',more===p.id);li.append(m)}
+    if(on||more===p.id){const d=document.createElement('div');if(on){const u=b('update',p,'Update',`Update ${p.name} with the current sound`);u.disabled=!ch;d.append(u)}d.append(b('rename',p,'Rename','Rename '+p.name),b('delete',p,'Delete','Delete '+p.name));li.append(d)}return li}));
   if(focus){const e=[...$('lblist').querySelectorAll('[data-a]')].find(e=>e.dataset.a===focus[0]&&e.dataset.id===focus[1]);(e||$('lbname')).focus();if(focus[0]==='name')e?.select()}}
-$('lib').onclick=()=>{edit='';tellLib('');rows();lb.showModal();$('lbname').focus()};
+$('lib').onclick=()=>{edit=more='';ltab=S.preset[0]==='u'||LIB.all.length?'u':S.preset[0]==='m'?'m':'p';tellLib('');rows();lb.showModal();$('lbname').focus();$('lblist').querySelector('.on')?.scrollIntoView({block:'nearest'})};
+const lt=document.querySelector('.lbt'),goTab=t=>{ltab=t;edit=more='';rows();$('lbb').scrollTop=0;$('lt-'+t).focus()};lt.onclick=e=>{const t=e.target.dataset.t;if(t)goTab(t)};lt.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:2}[e.key];if(d){e.preventDefault();goTab('upm'[('upm'.indexOf(ltab)+d)%3])}};
 $('lbx').onclick=()=>lb.close();lb.onpointerdown=e=>{if(e.target===lb)lb.close()};
-$('lbform').onsubmit=e=>{e.preventDefault();const n=$('lbname'),[p,k]=LIB.add({...snap(),name:n.value.trim()||n.placeholder});n.value='';S.preset='u'+p.id;tellLib(`“${p.name}” is saved.`+(k?'':LOST));rows()};
-$('lblist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.id,a=b.dataset.a,p=LIB.get(i),old=LIB.all,was=S.preset;if(!p)return rows();
-  if(a==='load'){tellLib('');choose('u'+i);rows(['load',i])}else if(a==='rename'){edit=i;rows(['name',i])}
-  else if(a==='update'){const k=LIB.change(i,snap());tellLib(`“${p.name}” has the current sound now.`+(k?'':LOST),()=>LIB.restore(old));rows(['update',i])}
+$('lbform').onsubmit=e=>{e.preventDefault();const n=$('lbname'),[p,k]=LIB.add({...snap(),name:n.value.trim()||n.placeholder});n.value='';S.preset='u'+p.id;ltab='u';more='';mark();tellLib(`“${p.name}” is saved.`+(k?'':LOST));rows();$('lblist').querySelector('.on')?.scrollIntoView({block:'nearest'})};
+$('lblist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.id,a=b.dataset.a,p=LIB.get(i),old=LIB.all,was=S.preset;if(!p&&ltab==='u')return rows();
+  if(a==='load'){tellLib('');more='';choose(b.dataset.v);rows(['load',i])}else if(a==='more'){more=more===i?'':i;rows(['more',i])}else if(a==='rename'){edit=i;rows(['name',i])}
+  else if(a==='update'){const k=LIB.change(i,snap());tellLib(`“${p.name}” has the current sound now.`+(k?'':LOST),()=>{LIB.restore(old);kept=''});mark();rows(['load',i])}
   else{LIB.remove(i);tellLib(`“${p.name}” is deleted.`,()=>{LIB.restore(old);S.preset=S.preset||was});rows(['','']);$('lbundo').focus()}};
 $('lbundo').onclick=()=>{back?.();tellLib('The change is undone.');rows(['',''])};
 $('lbout').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([LIB.file()],{type:'application/json'}));a.download='phase-echo-presets.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
 $('lbin').onclick=()=>$('lbfile').click();
 $('lbfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let m;try{m=LIB.merge(await f.text())}catch{tellLib('This file does not contain presets.');return}
-  tellLib(m.added?`Presets added: ${m.added}.`+(m.known?` Already in the list: ${m.known}.`:'')+(m.kept?'':LOST):m.known?'All presets of this file are in the list already.':'This file does not contain presets.');rows()};
+  ltab='u';tellLib(m.added?`Presets added: ${m.added}.`+(m.known?` Already in the list: ${m.known}.`:'')+(m.kept?'':LOST):m.known?'All presets of this file are in the list already.':'This file does not contain presets.');rows()};
 LIB.onChange(()=>{back=null;$('lbundo').hidden=true;if(!edit)rows()});
-S.preset='0';S.song=null;S.steps=parse(PR[0][4]);const h0=location.hash.slice(1);design(NAMES.some(n=>n[0]===h0)?h0:'glass');addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==cur&&NAMES.some(n=>n[0]===h))design(h)});
+S.preset='0';S.song=null;S.steps=parse(PR[0][4]);const h0=location.hash.slice(1);design(NAMES.some(n=>n[0]===h0)?h0:'glass');mark();addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==cur&&NAMES.some(n=>n[0]===h))design(h)});
 let mr=-1,last=performance.now();const loop=()=>{requestAnimationFrame(loop);const t=performance.now(),dt=Math.min(.1,(t-last)/1e3);last=t;tick(t,dt);show.draw(t,dt);place(t);bars();MU.frame();if(mr!==mk.rev){mr=mk.rev;if(!DR.mask)wave('mask')}const mel=playing&&S.song;$('state').textContent=mel&&r.src==='A'&&r.on&&r.out>.0015?note(r.f):r.src==='P'?'preview, no sound':!r.on?'empty':r.out<.0015?'silence':'sound'};loop();

@@ -9,9 +9,10 @@
 <nav id="pick" aria-label="Design"></nav><output id="state" aria-live="off"></output>
 <canvas id="cv" role="img" aria-label="3D view of the particles in the ring"></canvas><div id="ui"></div>
 <input id="file" type="file" accept=".mid,.midi,audio/midi" hidden><input id="snd" type="file" accept="audio/*" hidden><p id="msg" role="alert" hidden></p>
-<dialog id="lb" aria-labelledby="lbh"><div class="lb"><header><h2 id="lbh">My presets</h2><button id="lbx" type="button">Close</button></header>
+<dialog id="lb" aria-labelledby="lbh"><div class="lb"><header><h2 id="lbh">Presets</h2><button id="lbx" type="button">Close</button></header>
 <form id="lbform"><label for="lbname">Save the current sound</label><div><input id="lbname" maxlength="40" autocomplete="off"><button class="go">Save</button></div></form>
-<ul id="lblist"></ul><p id="lbnone">You have no presets.</p>
+<div class="lbt" role="tablist" aria-label="Presets"><button type="button" role="tab" id="lt-u" data-t="u" aria-controls="lbb">My presets</button><button type="button" role="tab" id="lt-p" data-t="p" aria-controls="lbb">Patterns</button><button type="button" role="tab" id="lt-m" data-t="m" aria-controls="lbb">Melodies</button></div>
+<div id="lbb" role="tabpanel"><ul id="lblist"></ul><p id="lbnone">You have no presets. Select a pattern or a melody, change the sound and save it here.</p></div>
 <div class="lbm"><p id="lbmsg" role="status"></p><button id="lbundo" type="button" hidden>Undo</button></div>
 <footer><button id="lbin" type="button">Import…</button><button id="lbout" type="button">Export all</button></footer></div></dialog><input id="lbfile" type="file" accept=".json,application/json" hidden>
 <div id="tip" aria-live="polite"><svg aria-hidden="true"><line id="lead"/><circle id="dot" r="6"/></svg><p id="note"></p></div>
