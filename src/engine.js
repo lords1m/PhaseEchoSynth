@@ -112,6 +112,31 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
     if(X){const k=r.next.ky=W.y.slice();k[T.force]=Math.log(A/TAU/.1)/Math.log(100)-M.bu[T.force]} // for the picture: what this kick takes
     if(raw){const e=r.tab&&r.tab.env===r.e0&&r.e0?r.e1||=new Float32Array(J+2):r.e0||=new Float32Array(J+2);r.next.env=cloud(e,r.next.sig,r.next.gam,u)}
     if(!(hitc&&p.skip))job({ring:r.n,id,q,A,k:p.k,keep,raw,sig:r.next.sig,gam:r.next.gam,dif:X?X.dif:P.forget,w:0,mute:!!hitc,wave:P.form?P.form.t:null,u:r.next.u})}
+  // read, tone, voice and master are functions of their own and use no outer variables that change in the loop. As a part of render, a melody in Safari (JavaScriptCore) needed up to ten times as long, and the sound stopped
+  const RD=new Float64Array(2);
+  function read(ch,i,i1,i2,im,u,c,h,neg){const A=ch[i>>7],B=ch[i1>>7],C=ch[i2>>7],Z=ch[im>>7],a=(i&127)*320+c,b=(i1&127)*320+c,d=(i2&127)*320+c,e=(im&127)*320+c;
+    const a0=A?A[a]:0,a1=B?B[b]:0,a2=C?C[d]:0,b0=A?A[a+1]:0,b1=B?B[b+1]:0,b2=C?C[d+1]:0;let am=Z?Z[e]:0,bm=Z?Z[e+1]:0;
+    if(!i){const b=ch[0],k=320+(h-1)*4+(neg?0:2);am=b[k];bm=-b[k+1]}
+    RD[0]=a0+.5*u*(a1-am+u*(2*am-5*a0+4*a1-a2+u*(3*(a0-a1)+a2-am)));RD[1]=b0+.5*u*(b1-bm+u*(2*bm-5*b0+4*b1-b2+u*(3*(b0-b1)+b2-bm)))}
+  function tone(L,R,o,n,h,cr,ci,er,ei,wr,wi,cb,sb,zr,zi){let pr=zr[h],pi=zi[h];for(let k=0;k<n;k++){const a=cr*pr-ci*pi,b=cr*pi+ci*pr;L[o+k]+=a*cb-b*sb;R[o+k]+=a*cb+b*sb;cr+=er;ci+=ei;const q=pr*wr-pi*wi;pi=pr*wi+pi*wr;pr=q}const m=1.5-.5*(pr*pr+pi*pi);zr[h]=pr*m;zi[h]=pi*m}
+  // all harmonics of one note for 16 samples
+  function voice(L,R,o,n,r,s,as,neg,ch,rows,E,G,fo,lim,side,pq,br,bi,lp,ld){
+    const tf=r.tf,rr=r.R,x0=r.xf,xf=x0>.02,CR=r.cr,CI=r.ci,DR=r.dr,DI=r.di,ZR=r.zr,ZI=r.zi,WR=r.wr,WI=r.wi,BR=r.br,BI=r.bi,p2=pq*pq;let pw=1,pf=pq,cb=1,sb=0;
+    for(let h=1;h<=H;h++){
+      const t=cb*br-sb*bi;sb=cb*bi+sb*br;cb=t;pw*=pf;pf*=p2;const amp=lp;lp*=ld;
+      let tr=0,ti=0;const pos=h*as,i=pos|0;
+      if(tf*rr[h]+h*side<lim&&i+2<rows&&i+2<=J){const u=pos-i,c=(h-1)*4+(neg?2:0),i1=i+1,i2=i+2,im=i?i-1:1;
+        read(ch,i,i1,i2,im,u,c,h,neg);tr=RD[0];ti=RD[1];
+        if(E){const a=E[i],b=E[i1],c=E[i2],d=E[im],e=a+.5*u*(b-d+u*(2*d-5*a+4*b-c+u*(3*(a-b)+c-d)));tr*=e;ti*=e}
+        if(neg)ti=-ti;tr*=pw*amp;ti*=pw*amp;
+        if(G){const a=G[2*h],b=G[2*h+1],q=tr*a-ti*b;ti=tr*b+ti*a;tr=q}if(fo){const g=Math.exp(-fo*h*h*Math.abs(s)**3/3);tr*=g;ti*=g}}
+      if(xf){if(x0===.8){DR[h]=CR[h]-tr;DI[h]=CI[h]-ti}tr+=DR[h]*(x0-.02);ti+=DI[h]*(x0-.02)}
+      const cr=CR[h],ci=CI[h];CR[h]=tr;CI[h]=ti;
+      const pr=ZR[h],pi=ZI[h];if(n===SUB&&Math.abs(cr)+Math.abs(ci)+Math.abs(tr)+Math.abs(ti)<1e-6){const a=BR[h],b=BI[h];ZR[h]=pr*a-pi*b;ZI[h]=pr*b+pi*a;continue}
+      tone(L,R,o,n,h,cr,ci,(tr-cr)/n,(ti-ci)/n,WR[h],WI[h],cb,sb,ZR,ZI)}}
+  // automatic level and limit
+  function master(L,R,lv){const len=L.length,at=1-Math.exp(-1/(sr*.004)),re=1-Math.exp(-1/(sr*.12)),lift=P.lift;let g0=P.vol*.42,g=g0,sl=slow,en=env,l=lvl;
+    for(let i=0;i<len;i++){const q=Math.max(Math.abs(L[i]),Math.abs(R[i]));sl+=(q-sl)*(q>sl?at:re);if(lv&&!(i&7))g=g0=.42*(gl+=(gv[i>>4]-gl)*(i&8?1:.5));if(!(i&7)&&lift)g=g0*Math.min(5,Math.pow(1.2/(sl+.03),.65*lift));const a=L[i]*g,b=R[i]*g,m=Math.max(Math.abs(a),Math.abs(b));en=m>en?m:en+(m-en)*2e-4*48000/sr;const k=en>.9?.9/en:1;L[i]=a*k;R[i]=b*k;l=Math.max(l*.99995,m*k)}slow=sl;env=en;lvl=l}
   function render(L,R){
     const len=L.length;n0=now;L.fill(0);R.fill(0);
     if(seq)while(seq.at-LOOK<=now+len){const st=seq.steps[seq.i],i0=seq.steps.findIndex(s=>s&&s.k);if(st&&st.k)hit({ring:0,f:seq.f,k:st.k,a:st.a,fresh:P.rep&&(st.a>=2||seq.i===i0)},seq.at,1);ev({step:seq.i,at:seq.at-now});seq.at+=seq.len*sr;seq.n++;seq.i=(seq.i+1)%seq.steps.length}
@@ -142,25 +167,10 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
         const sp=use[T.pitch]||(use[T.str]&&P.body);
         if(sp){const f=r.f*r.pb*(use[T.pitch]?2**(M.val(m,T.pitch)/12):1),a=use[T.str]&&P.body?M.val(m,T.str):-1;if(r.sh===-2||((f!==r.tf||a!==r.sh||r.tp!==-1)&&((a<0&&!P.part)||!((now/SUB+r.n)&3))))spin(r,f,a)}
         else if(r.tf!==r.f*r.pb||r.tp!==(P.part?P.part.id:0))turn(r);const wd=mv(r,T.width,P.width),fo=mv(r,T.forget,P.forget),E=r.tab.env,side=(r.sum+r.U+4.5*(M.cloud?r.sg:P.temp)*TAU+20*P.lor*TAU)/TAU,br=Math.cos(wd),bi=Math.sin(wd);
-        const G=P.mask&&P.mask.g,pq=Math.exp(-.5*mv(r,T.pick,P.pick)**2),p2=pq*pq;let pw=1,pf=pq;let cb=1,sb=0,lp=use[T.level]?r.gain*M.val(m,T.level):r.gain;const tl=use[T.bright]?r.tilt+M.val(m,T.bright):r.tilt,ld=tl?Math.exp(-tl):1;r.xf*=.8;const xf=r.xf>.02;
-        for(let h=1;h<=H;h++){
-          const t=cb*br-sb*bi;sb=cb*bi+sb*br;cb=t;pw*=pf;pf*=p2;const amp=lp;lp*=ld;
-          let tr=0,ti=0;const pos=h*as,i=pos|0;
-          if(r.tf*r.R[h]+h*side<.46*sr&&i+2<tab.rows&&i+2<=J){const u=pos-i,c=(h-1)*4+(neg?2:0),i1=i+1,i2=i+2,im=i?i-1:1;
-            const g=(a,d)=>{const b=tab.ch[a>>7];return b?b[(a&127)*320+c+d]:0};
-            const a0=g(i,0),a1=g(i1,0),a2=g(i2,0),b0=g(i,1),b1=g(i1,1),b2=g(i2,1);let am=g(im,0),bm=g(im,1);
-            if(!i){const b=tab.ch[0],k=320+(h-1)*4+(neg?0:2);am=b[k];bm=-b[k+1]}
-            tr=a0+.5*u*(a1-am+u*(2*am-5*a0+4*a1-a2+u*(3*(a0-a1)+a2-am)));ti=b0+.5*u*(b1-bm+u*(2*bm-5*b0+4*b1-b2+u*(3*(b0-b1)+b2-bm)));
-            if(E){const a=E[i],b=E[i1],c=E[i2],d=E[im],e=a+.5*u*(b-d+u*(2*d-5*a+4*b-c+u*(3*(a-b)+c-d)));tr*=e;ti*=e}
-            if(neg)ti=-ti;tr*=pw*amp;ti*=pw*amp;
-            if(G){const a=G[2*h],b=G[2*h+1],q=tr*a-ti*b;ti=tr*b+ti*a;tr=q}if(fo){const g=Math.exp(-fo*h*h*Math.abs(s)**3/3);tr*=g;ti*=g}}
-          if(xf){if(r.xf===.8){r.dr[h]=r.cr[h]-tr;r.di[h]=r.ci[h]-ti}tr+=r.dr[h]*(r.xf-.02);ti+=r.di[h]*(r.xf-.02)}
-          let cr=r.cr[h],ci=r.ci[h];r.cr[h]=tr;r.ci[h]=ti;
-          let pr=r.zr[h],pi=r.zi[h];if(n===SUB&&Math.abs(cr)+Math.abs(ci)+Math.abs(tr)+Math.abs(ti)<1e-6){const a=r.br[h],b=r.bi[h];r.zr[h]=pr*a-pi*b;r.zi[h]=pr*b+pi*a;continue}
-          const er=(tr-cr)/n,ei=(ti-ci)/n,wr=r.wr[h],wi=r.wi[h];
-          for(let k=0;k<n;k++){const a=cr*pr-ci*pi,b=cr*pi+ci*pr;L[o+k]+=a*cb-b*sb;R[o+k]+=a*cb+b*sb;cr+=er;ci+=ei;const q=pr*wr-pi*wi;pi=pr*wi+pi*wr;pr=q}const m1=1.5-.5*(pr*pr+pi*pi);r.zr[h]=pr*m1;r.zi[h]=pi*m1}M.step(m,dt)}
+        const tl=use[T.bright]?r.tilt+M.val(m,T.bright):r.tilt;r.xf*=.8;
+        voice(L,R,o,n,r,s,as,neg,tab.ch,tab.rows,E,P.mask&&P.mask.g,fo,.46*sr,side,Math.exp(-.5*mv(r,T.pick,P.pick)**2),br,bi,use[T.level]?r.gain*M.val(m,T.level):r.gain,tl?Math.exp(-tl):1);M.step(m,dt)}
       if(lv)gv[o/SUB]=M.cur?M.val(M.cur,T.vol):P.vol;M.tick(M.g,M.cur,dt);now+=n;if(later.length)later=later.filter(x=>!x.done&&x.at>now-sr)}
-    let g0=P.vol*.42;const at=1-Math.exp(-1/(sr*.004)),re=1-Math.exp(-1/(sr*.12));let g=g0;for(let i=0;i<len;i++){const q=Math.max(Math.abs(L[i]),Math.abs(R[i]));slow+=(q-slow)*(q>slow?at:re);if(lv&&!(i&7))g=g0=.42*(gl+=(gv[i>>4]-gl)*(i&8?1:.5));if(!(i&7)&&P.lift)g=g0*Math.min(5,Math.pow(1.2/(slow+.03),.65*P.lift));let a=L[i]*g,b=R[i]*g;const m=Math.max(Math.abs(a),Math.abs(b));env=m>env?m:env+(m-env)*2e-4*48000/sr;const k=env>.9?.9/env:1;L[i]=a*k;R[i]=b*k;lvl=Math.max(lvl*.99995,m*k)}}
+    master(L,R,lv)}
   // s, al: position that you hear and its rate; lv: level of this ring
   function state(){const o=[];for(const r of rings.values())if(r.on){let v=0;for(let h=1;h<=H;h++)v+=r.cr[h]**2+r.ci[h]**2;const X=r.next;o.push({n:r.n,s:r.e,al:X&&!X.path?(now<X.at?(X.q*D-X.s0)*sr/Math.max(1,X.at-X.t0):0):r.al,f:use[T.pitch]?r.tf:r.f*r.pb,held:r.held,lv:Math.sqrt(v),m:P.mod?M.show(r.m):null})}const l=lvl;lvl=0;return{rings:o,lvl:l,t:now/sr,m:P.mod?M.show(M.cur||idle):null}}
   return{msg,render,state,P,rings,cache,M}}
