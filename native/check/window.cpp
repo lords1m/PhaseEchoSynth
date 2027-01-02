@@ -31,7 +31,7 @@ struct Host : juce::AudioProcessorListener {
   Head head;
   std::atomic<bool> stop{false}, play{false};
   std::atomic<double> bpm{120}, level{0}, longest{0};
-  std::atomic<int> begins{0}, ends{0}, values{0};
+  std::atomic<int> begins{0}, ends{0}, values{0}, data{0}; // data: the plugin says that its project has changed
   juce::CriticalSection lock;
   std::vector<juce::MidiMessage> midi;
   std::thread audio;
@@ -67,7 +67,7 @@ struct Host : juce::AudioProcessorListener {
   }
   int close() { if (w) w->clearContentComponent(); w = nullptr; if (e) p->editorBeingDeleted(e.get()); e = nullptr; return 0; }
   void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override { values++; }
-  void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails&) override {}
+  void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails& c) override { data += c.nonParameterStateChanged; }
   void audioProcessorParameterChangeGestureBegin(juce::AudioProcessor*, int) override { begins++; }
   void audioProcessorParameterChangeGestureEnd(juce::AudioProcessor*, int) override { ends++; }
   void note(int n, bool on) { const juce::ScopedLock l(lock); midi.push_back(on ? juce::MidiMessage::noteOn(1, n, (juce::uint8) 110) : juce::MidiMessage::noteOff(1, n)); }
@@ -95,6 +95,8 @@ struct Host : juce::AudioProcessorListener {
 };
 static const std::string TEMPTEXT = "document.querySelector('#c-temp output').textContent";
 
+static const std::string STEPS = "document.getElementById('play').textContent+' '+document.getElementById('play').getAttribute('aria-pressed')";
+
 static void start(Host& h) { h.open(); EXPECT(h.until("!!document.getElementById('grip')", "true", 25000)); } // the page has the data of the instrument
 static void choose(Host& h, const char* v) { h.js(std::string("(()=>{const e=document.getElementById('preset');e.value='") + v + "';e.dispatchEvent(new Event('change'))})()"); }
 static void rust(Host& h) { // pattern with modulation and effects: data that are not parameters
@@ -106,7 +108,7 @@ static void rust(Host& h) { // pattern with modulation and effects: data that ar
 TEST("controls: automation in both directions, notes, steps with the host") {
   Host h;
   start(h);
-  EXPECT(h.js("document.getElementById('play').textContent") == "Steps off");
+  EXPECT(h.js(STEPS) == "Steps false");
   // host → page
   onMain([&] { h.p->par(P_TEMP).setValueNotifyingHost(.9f); return 0; });
   EXPECT(h.until(TEMPTEXT, parText(P_TEMP, h.p->par(P_TEMP).value())));
@@ -141,7 +143,7 @@ TEST("controls: automation in both directions, notes, steps with the host") {
   // steps with the transport of the host
   h.js("document.getElementById('play').click()");
   EXPECT(h.becomes([&] { return h.p->par(PAR_SEQ).value() == 1; }));
-  EXPECT(h.until("document.getElementById('play').textContent", "Steps on"));
+  EXPECT(h.until(STEPS, "Steps true"));
   EXPECT(h.becomes([&] { return h.level < .02; })); // the host does not play
   h.play = true;
   EXPECT(h.until("!!document.querySelector('.st.now')"));
@@ -150,9 +152,70 @@ TEST("controls: automation in both directions, notes, steps with the host") {
   EXPECT(h.until("+document.getElementById('bpm').value", "90"));
   // the automation switches the steps off
   onMain([&] { h.p->par(PAR_SEQ).setValueNotifyingHost(0); return 0; });
-  EXPECT(h.until("document.getElementById('play').textContent", "Steps off"));
+  EXPECT(h.until(STEPS, "Steps false"));
   h.play = false;
   std::printf("    longest block %.2f ms of 5.33 ms\n", h.longest.load());
+}
+TEST("edits: pitch and steps with the sequencer off, a held control, the panel during automation") {
+  Host h;
+  start(h);
+  // the page has no other reason to send these two
+  h.js("document.getElementById('up').click()");
+  EXPECT(h.becomes([&] { return h.p->preset()["root"].num() == 49; }));
+  h.js("document.querySelectorAll('.st')[5].click()");
+  EXPECT(h.becomes([&] { return h.p->preset()["steps"][5].isObject(); }));
+  // one control after the other: the automation goes on as long as you hold the second one, also without a movement
+  h.js("(()=>{const E=Element.prototype;E.setPointerCapture=()=>{};E.hasPointerCapture=()=>true;window.ev=(t,y)=>document.getElementById('c-temp').dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,button:0,pointerId:1,clientX:60,clientY:y}));document.getElementById('c-pick').focus();ev('pointerdown',300);ev('pointermove',260)})()");
+  EXPECT(h.becomes([&] { return h.begins == 1; }));
+  std::this_thread::sleep_for(std::chrono::milliseconds(1200));
+  EXPECT_MSG(h.ends == 0, std::to_string(h.ends));
+  h.js("ev('pointerup',260)");
+  EXPECT(h.becomes([&] { return h.ends == 1; }));
+  // automation: new values, but the same buttons and lists
+  h.js("(()=>{document.getElementById('modt').click();window.kept=[...document.querySelectorAll('#modb button,#modb select')]})()");
+  EXPECT(h.until("document.querySelectorAll('#modb button,#modb select').length>3"));
+  const std::string rate = "document.querySelector('#modb [data-k=rate] output').textContent";
+  const int i = parOf("lfo1.rate");
+  for (const float v : {.2f, .8f}) { onMain([&] { h.p->par(i).setValueNotifyingHost(v); return 0; }); EXPECT(h.until(rate, parText(i, h.p->par(i).value()))); }
+  EXPECT(h.js("kept.length>3&&kept.every(e=>e.isConnected)") == "true");
+}
+TEST("open: the density moves again in a new window, a project changes nothing, melodies with the same name") {
+  Host h;
+  start(h);
+  choose(h, "15");
+  EXPECT(h.becomes([&] { return h.p->preset()["form"].str() == "saw"; }));
+  onMain([&] { h.p->par(PAR_SEQ).setValueNotifyingHost(1); return 0; });
+  h.play = true;
+  std::this_thread::sleep_for(std::chrono::milliseconds(7000)); // now all tables of the steps are in the store
+  onMain([&] { return h.close(); });
+  start(h);
+  EXPECT(h.until("(()=>{const c=document.querySelector('#w-bars canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>40;return(window.seen||=new Set).add(n).size>4})()", "true", 8000));
+  h.play = false;
+  // the host opens two projects with different melodies of the same name. The page must not answer with a change
+  const auto project = [&](int key) {
+    juce::MemoryBlock m;
+    onMain([&] {
+      Processor p;
+      p.setPreset(Json::parse("{\"set\":{\"temp\":0.3},\"form\":\"saw\",\"mask\":\"va\",\"root\":" + std::to_string(key) + "}"), Json::parse("{\"name\":\"Piano\",\"bpm\":100,\"len\":4,\"bar\":4,\"ev\":[{\"t\":0,\"d\":1,\"ring\":0,\"n\":" + std::to_string(key) + ",\"a\":3,\"v\":0.5}]}"), true, false);
+      p.setUi(Json::parse(R"({"design":"glass","preset":"m0"})"));
+      p.getStateInformation(m);
+      return 0;
+    });
+    std::this_thread::sleep_for(std::chrono::milliseconds(300 * slow()));
+    const int data = h.data, begins = h.begins;
+    onMain([&] { h.p->setStateInformation(m.getData(), (int) m.getSize()); return 0; });
+    EXPECT(h.until("document.getElementById('root').textContent", key > 48 ? "+" + std::to_string(key - 48) : "\xe2\x88\x92" + std::to_string(48 - key)));
+    std::this_thread::sleep_for(std::chrono::milliseconds(500 * slow()));
+    EXPECT_MSG(h.data == data && h.begins == begins, std::to_string(h.data - data) + " " + std::to_string(h.begins - begins));
+  };
+  project(50); project(45);
+  const std::string v = h.js("document.getElementById('preset').value");
+  EXPECT(h.js("document.getElementById('preset').selectedOptions[0].textContent") == "Piano");
+  choose(h, "m0");
+  EXPECT(h.becomes([&] { return h.p->song()["name"].str() != "Piano"; }));
+  choose(h, v.c_str());
+  EXPECT(h.becomes([&] { return h.p->song()["name"].str() == "Piano"; }));
+  EXPECT_MSG(h.p->song()["ev"][0]["n"].num() == 45, h.p->song().write());
 }
 TEST("presets: file of the user") {
   Host h;
@@ -171,6 +234,18 @@ TEST("presets: file of the user") {
   // another program changes the file
   file.replaceWithText(file.loadFileAsString().replace("Test ", "Other "));
   EXPECT(h.until("[...document.querySelectorAll('#mine option')].some(o=>o.textContent==='Other \\u00e4 \\ud83d\\ude00')"));
+  // another instance saves a preset at the same moment: both stay
+  {
+    const std::string one = R"({"id":"zz1","name":"Second window","set":{}})";
+    onMain([&] {
+      file.replaceWithText(file.loadFileAsString().replace("\"presets\":[", juce::String("\"presets\":[") + juce::String(one) + ","));
+      return 0;
+    });
+    h.js("(()=>{document.getElementById('lib').click();document.getElementById('lbname').value='First window';document.getElementById('lbform').requestSubmit();document.getElementById('lb').close()})()");
+    EXPECT(h.becomes([&] { return file.loadFileAsString().contains("First window"); }));
+    EXPECT(file.loadFileAsString().contains("Second window"));
+    EXPECT(h.until("['First window','Second window'].every(n=>[...document.querySelectorAll('#mine option')].some(o=>o.textContent===n))"));
+  }
 }
 TEST("designs: pictures, close and open, project of the host") {
   Host h;
@@ -190,6 +265,15 @@ TEST("designs: pictures, close and open, project of the host") {
     EXPECT(picture(d).empty());
     h.note(57, false);
   }
+  // small window: all controls are there without scrolling, and the picture comes back after the new size
+  const auto size = onMain([&] { const juce::Point<int> s(h.e->getWidth(), h.e->getHeight()); h.e->setSize(900, 600); return s; });
+  EXPECT(h.until("innerWidth", "900"));
+  for (const char* d : {"accel", "orbit", "pins", "glass"}) {
+    h.js(std::string("document.querySelector('[data-go=") + d + "]').click()");
+    EXPECT_MSG(h.until("document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth"), d);
+  }
+  EXPECT(picture("small").empty());
+  onMain([&] { h.e->setSize(size.x, size.y); return 0; });
   // information page and back
   h.js("document.querySelector('[data-go=orbit]').click()");
   h.js("document.getElementById('info').click()");

@@ -1,6 +1,6 @@
 // Tests of the plugin through the interface of JUCE, as a host uses it.
 #include "check.h"
-#include "../plugin/Processor.h"
+#include "../plugin/Editor.h"
 #include <atomic>
 #include <cmath>
 #include <thread>
@@ -109,5 +109,34 @@ TEST("mono output and parameters while another thread gives new presets") {
   stop = true;
   t.join();
   EXPECT(m > .01 && m < .901f);
+}
+TEST("bypass: a key that goes up in this time does not leave a note") {
+  auto a = make();
+  a->setNonRealtime(true);
+  a->prepareToPlay(48000, 480);
+  juce::AudioBuffer<float> b(2, 480);
+  const auto run = [&](int blocks, bool bypass, juce::MidiBuffer m = {}) { float v = 0; for (int i = 0; i < blocks; i++) { if (bypass) a->processBlockBypassed(b, m); else a->processBlock(b, m); m.clear(); v = std::fmax(v, b.getMagnitude(0, 480)); } return v; };
+  juce::MidiBuffer on, off;
+  on.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8) 100), 0); off.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+  a->par(P_HALT).put(parInfo(P_HALT).hi); a->par(P_FORGET).put(0); // this note stays as long as the key is down
+  EXPECT(run(30, false, on) > .05);
+  EXPECT(run(5, true, off) == 0);
+  EXPECT(run(50, false) == 0);
+  EXPECT(run(30, false, on) > .05);
+}
+TEST("window: a change from the page of an old sound does not go into a new one") {
+  auto a = make();
+  uint32_t seen = a->revision();
+  EXPECT(a->setPreset(Json::parse(R"({"set":{},"root":40})"), {}, false, false, &seen) && seen == a->revision() && a->preset()["root"].num() == 40);
+  a->setPreset(Json::parse(R"({"set":{},"root":50})"), {}, true, false); // the host opens a project
+  EXPECT(!a->setPreset(Json::parse(R"({"set":{},"root":41})"), {}, false, false, &seen) && seen != a->revision() && a->preset()["root"].num() == 50);
+}
+TEST("window: the normal size fits on the screen") {
+  const auto size = [](int w, int h, juce::Point<int> s = {}) { return windowSize(s, {0, 0, w, h}); };
+  EXPECT(size(1920, 1040) == juce::Point<int>(1240, 780));
+  for (const auto& s : {juce::Point<int>(1366, 728), {1280, 680}, {1024, 728}}) { const auto p = size(s.x, s.y); EXPECT(p.x < s.x && p.y < s.y - 60 && p.x >= 640 && p.y >= 460); } // small notebook, Full HD at 150 %
+  EXPECT(size(1920, 1040, {900, 600}) == juce::Point<int>(900, 600)); // the size from the project
+  EXPECT(size(1280, 680, {1800, 1000}).y < 680);                      // from a larger screen
+  EXPECT(windowSize({}, {}) == juce::Point<int>(1240, 780));          // the screen is not known
 }
 int main(int argc, char** argv) { const juce::ScopedJuceInitialiser_GUI gui; return check::run(argc, argv); }

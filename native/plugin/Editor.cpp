@@ -12,7 +12,7 @@ constexpr auto BACKEND = juce::WebBrowserComponent::Options::Backend::webview2;
 #else
 constexpr auto BACKEND = juce::WebBrowserComponent::Options::Backend::defaultBackend; // for tests on other systems
 #endif
-constexpr int W0 = 1240, H0 = 780, WMIN = 640, HMIN = 460;
+constexpr int W0 = 1240, H0 = 780, WMIN = 640, HMIN = 460, FRAME_W = 24, FRAME_H = 84; // FRAME: what the window of a host needs around the plugin
 
 /* ---- file with the presets of the user, for all instances ---- */
 juce::File presetFile() {
@@ -100,7 +100,10 @@ public:
 class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
 public:
   explicit Editor(Processor& p) : AudioProcessorEditor(p), p_(p) {
-    const auto size = p.size();
+    auto& displays = juce::Desktop::getInstance().getDisplays();
+    const auto* screen = displays.getDisplayForPoint(juce::Desktop::getInstance().getMainMouseSource().getScreenPosition()); // the user has just opened the window there
+    if (!screen) screen = displays.getPrimaryDisplay();
+    const auto size = windowSize(p.size(), screen ? screen->userBounds.toNearestInt() : juce::Rectangle<int>());
     setResizable(true, true);
     setResizeLimits(WMIN, HMIN, 5000, 4000);
     const auto options = juce::WebBrowserComponent::Options()
@@ -115,7 +118,7 @@ public:
       addAndMakeVisible(*page_);
       page_->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
     } else simple("This computer does not have the Microsoft Edge WebView2 Runtime. The normal window of PhaseEchoSynth needs it.");
-    setSize(size.x ? juce::jlimit(WMIN, 5000, size.x) : W0, size.y ? juce::jlimit(HMIN, 4000, size.y) : H0);
+    setSize(size.x, size.y);
     p_.setWatched(page_ != nullptr);
     startTimerHz(60);
   }
@@ -154,8 +157,8 @@ private:
   void send(const std::string& json) { if (page_) page_->emitEventIfBrowserIsVisible("engine", ascii(json)); }
   void load() {
     Json o = Json::object(), par = Json::object();
+    rev_ = p_.revision(); // first: when a newer sound comes now, the next tick loads again
     for (int i = 0; i < NPAR; i++) { shown_[i] = p_.par(i).value(); par.set(parInfo(i).id, shown_[i]); }
-    rev_ = p_.revision();
     readList();
     o.set("m", "load"); o.set("plugin", !p_.standalone()); o.set("preset", p_.preset()); o.set("song", p_.song()); o.set("ui", p_.ui()); o.set("par", par); o.set("lib", list_.toStdString()); o.set("bpm", p_.shownBpm.load());
     send(o.write());
@@ -173,7 +176,7 @@ private:
     for (int i = 0; i < NPAR; i++) { const double v = p_.par(i).value(); if (v != shown_[i]) { shown_[i] = v; par.set(parInfo(i).id, v); any = true; } }
     if (any) { Json o = Json::object(); o.set("m", "par"); o.set("par", par); send(o.write()); }
     live();
-    if (++ticks_ % 60 == 0 && changed()) { const auto old = list_; readList(); if (list_ != old) { Json o = Json::object(); o.set("m", "lib"); o.set("text", list_.toStdString()); send(o.write()); } }
+    if (++ticks_ % 60 == 0 && changed()) { const auto old = list_; readList(); if (list_ != old) sendList(); }
     if (!touch_ && !gestures_.empty() && ++idle_ > 20) endGestures();
   }
   void live() {
@@ -187,6 +190,7 @@ private:
       for (Event e; s.events.pop(e);) { any = true; n++; if (!visible) continue; if (!ev.empty()) ev += ','; eventText(ev, e, sr); }
       if (n >= 4000) lost_ = true; // the queue was full
       while (s.views.pop(view_)) any = true;
+      if (visible && any && (lost_ || n >= 4000)) s.showAgain(); // the page starts its picture again
     });
     if (!visible) { lost_ = lost_ || any; return; }
     if (!any) return;
@@ -206,6 +210,7 @@ private:
     if (!ok) return;
     const std::string m = o["m"].str();
     if (m == "ready") { ready_ = true; lost_ = true; load(); }
+    else if ((m == "par" || m == "preset" || m == "ui") && rev_ != p_.revision()) load(); // the host has opened another sound: this message is about the old one
     else if (m == "par") for (int i = 0; i < NPAR; i++) {
       const Json& x = o["par"][parInfo(i).id.c_str()];
       if (!x.isNumber() || !std::isfinite(x.num())) continue;
@@ -216,15 +221,14 @@ private:
       idle_ = 0;
     } else if (m == "preset") { // everything that is not a parameter
       const Json& s = o["song"];
-      p_.setPreset(o["preset"], s.isObject() || (s.isNull() && o.has("song")) ? s : p_.song(), false, false);
-      rev_ = p_.revision();
+      if (!p_.setPreset(o["preset"], s.isObject() || (s.isNull() && o.has("song")) ? s : p_.song(), false, false, &rev_)) return load();
       p_.updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
     } else if (m == "hit") p_.command({Command::pad, (int) o["k"].num(1), o["a"].num(3), o["hold"].truthy()});
     else if (m == "off") p_.command({Command::off});
     else if (m == "touch") { touch_ = o["on"].truthy(); if (!touch_) endGestures(); }
     else if (m == "size") setSize(juce::jlimit(WMIN, 5000, (int) o["w"].num(W0)), juce::jlimit(HMIN, 4000, (int) o["h"].num(H0)));
     else if (m == "ui") p_.setUi(o["ui"]);
-    else if (m == "lib") writeList(utf8(o["text"].str()));
+    else if (m == "lib") writeList(o["text"].str(), o["base"].str());
     else if (m == "export") save(utf8(o["text"].str()));
   }
   void endGestures() { for (const int i : gestures_) p_.par(i).endChangeGesture(); gestures_.clear(); idle_ = 0; }
@@ -232,10 +236,26 @@ private:
   /* ---- files ---- */
   bool changed() const { const auto f = presetFile(); return f.getLastModificationTime() != listTime_ || f.getSize() != listSize_; }
   void readList() { const auto f = presetFile(); listTime_ = f.getLastModificationTime(); listSize_ = f.getSize(); list_ = f.existsAsFile() ? f.loadFileAsString() : juce::String("[]"); }
-  void writeList(const juce::String& t) {
+  void sendList() { Json o = Json::object(); o.set("m", "lib"); o.set("text", list_.toStdString()); send(o.write()); }
+  // mine: the list of the page, base: the list before its change. Another instance can have changed the file in the meantime
+  void writeList(const std::string& mine, const std::string& base) {
     const auto f = presetFile();
-    if (f.getParentDirectory().createDirectory().failed() || !f.replaceWithText(t, false, false, "\n")) { say("The presets could not be written to " + f.getFullPathName()); return; }
+    bool ok = !f.getParentDirectory().createDirectory().failed();
+    juce::String t = utf8(mine);
+    if (ok) {
+      juce::InterProcessLock lock("PhaseEchoSynth-presets");
+      const bool held = lock.enter(2000); // a program that hangs must not stop this one
+      if (f.existsAsFile()) if (const auto now = f.loadFileAsString(); now != utf8(base) && now != t) {
+        bool good = false;
+        const Json other = Json::parse(now.toStdString(), &good);
+        if (good) t = utf8(mergeLists(Json::parse(base), Json::parse(mine), other).write());
+      }
+      ok = f.replaceWithText(t, false, false, "\n");
+      if (held) lock.exit();
+    }
+    if (!ok) { say("The presets could not be written to " + f.getFullPathName()); return; }
     list_ = t; listTime_ = f.getLastModificationTime(); listSize_ = f.getSize();
+    if (t != utf8(mine)) sendList();
   }
   void save(const juce::String& t) {
     chooser_ = std::make_unique<juce::FileChooser>("Export all presets", juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("phase-echo-presets.json"), "*.json");
@@ -262,4 +282,9 @@ private:
   int waited_ = 0, ticks_ = 0, idle_ = 0;
 };
 } // namespace
+juce::Point<int> windowSize(juce::Point<int> s, juce::Rectangle<int> screen) {
+  if (s.x <= 0 || s.y <= 0) s = {W0, H0};
+  if (!screen.isEmpty()) s = {juce::jmin(s.x, screen.getWidth() - FRAME_W), juce::jmin(s.y, screen.getHeight() - FRAME_H)};
+  return {juce::jlimit(WMIN, 5000, s.x), juce::jlimit(HMIN, 4000, s.y)};
+}
 juce::AudioProcessorEditor* makeEditor(Processor& p) { return new Editor(p); }

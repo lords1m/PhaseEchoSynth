@@ -77,7 +77,7 @@ void Synth::reset() {
   for (auto& v : vo_) v = Voice();
   mpe_ = false; if (mpeOn_) zone(false, 15);
   playing_ = seqOn_ = false; beat_ = 0; last16_ = INT64_MIN;
-  first_ = true;
+  first_ = true; asleep_ = false;
 }
 int Synth::sounding() const { int n = 0; for (auto& v : vo_) n += v.s != Voice::idle; return n; }
 
@@ -199,6 +199,15 @@ void Synth::command(const Command& c) {
   }
 }
 
+void Synth::bypass(const MidiEvent* m, int nm) {
+  if (!asleep_) {
+    asleep_ = true; playing_ = false;
+    silence();
+    std::memset(bl_, 0, sizeof bl_); std::memset(br_, 0, sizeof br_);
+  }
+  for (int i = 0; i < nm; i++) if (m[i].b[0] >> 4 != 9) midi(m[i].b); // no new notes
+}
+
 /* ---- 16 steps and melody ---- */
 void Synth::step(int i) {
   const Step& s = patch_->steps[i];
@@ -255,6 +264,7 @@ void Synth::sequence(double beats, double perSample) {
 void Synth::process(float* L, float* R, int n, const MidiEvent* m, int nm, const Transport& t, const double* par) {
   const double bpm = t.bpm > 0 ? clampTo(t.bpm, 10., 999.) : (next_ ? next_ : patch_ ? patch_ : &empty_)->bpm, per = bpm / 60 / sr_;
   const Song* song = patch_ ? patch_->song.get() : nullptr;
+  asleep_ = false;
   update(par, bpm);
   const bool seq = par_[PAR_SEQ] >= .5;
   if (t.playing) {

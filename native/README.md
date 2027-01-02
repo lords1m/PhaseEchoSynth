@@ -71,10 +71,12 @@ Options for step 5:
 ## Play
 
 - **Notes**: note on and off, velocity, sustain pedal (CC 64), pitch bend with the range from the controller (RPN 0), MPE with the message that switches it on (RPN 6) or the parameter **MPE**. Twelve voices. CC 120 and 123 stop the sound.
-- **Steps**: off in a new instance, so that the 16 steps do not play over your MIDI notes. **Steps on** in the window or the parameter **Sequencer** starts them. In the DAW, the steps, the melody and all LFOs in time with the tempo follow the host: start, stop, jump, loop and tempo. The field **Tempo** then shows the tempo of the host.
+- **Steps**: off in a new instance, so that the 16 steps do not play over your MIDI notes. The switch **Steps** in the window or the parameter **Sequencer** starts them. In the DAW, the steps, the melody and all LFOs in time with the tempo follow the host: start, stop, jump, loop and tempo. The field **Tempo** then shows the tempo of the host.
 - **Program**: has its own tempo and **Start**. **Options** at the top has the sound device (Windows Audio, also exclusive and low latency, or DirectSound) and the MIDI inputs. At the first start all MIDI inputs are on.
 - **Automation**: 39 parameters: the 12 controls, all other targets of the modulation, the four macros, **Sequencer** and **MPE**, with the same ranges, names and texts as in the window. Their ids never change.
-- **Presets**: in `%APPDATA%\PhaseEchoSynth\phase-echo-presets.json`. All instances and the program use the same file. It has the format of **Export all** in the web version, and both can read the files of the other. The project of the DAW stores the whole sound, also without a preset.
+- **Presets**: in `%APPDATA%\PhaseEchoSynth\phase-echo-presets.json`. All instances and the program use the same file. It has the format of **Export all** in the web version, and both can read the files of the other. Two open windows do not overwrite the presets of each other. The project of the DAW stores the whole sound, also without a preset.
+- **Window**: the first size fits on your screen, and the project keeps a size that you choose. From 900 × 600, all controls are there without scrolling; the smallest size is 640 × 460.
+- **Bypass** in the DAW stops all notes.
 - **Without WebView2**: the window shows a message, a link and simple controls. The sound is complete.
 
 ## Latency
@@ -102,6 +104,7 @@ Live playing in the program adds the time of the sound device.
 | `check/` | Tests. `compare.mjs` compares the C++ engine with the JavaScript engine |
 | `installer/` | Installer |
 | `scripts/licenses.mjs` | writes `THIRD-PARTY-LICENSES.txt` again after an update of a library |
+| `../src/native.css` | styles for the plugin only: the switch **Steps** and the small window |
 | `../src/native.js` | the side of the page; `../src/sim.js` uses it in place of Web Audio |
 
 `PLUGIN_MANUFACTURER_CODE`, `PLUGIN_CODE`, the name of the company and the ids of the parameters must stay as they are: projects of the DAW find the plugin and the automation with them.

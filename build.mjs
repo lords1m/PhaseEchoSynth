@@ -5,7 +5,7 @@ import {build,context} from 'esbuild';import fs from 'node:fs';import http from 
 const FONTS=[['archivo','Archivo'],['barlow-semi-condensed','Barlow Semi Condensed'],['jost','Jost'],['outfit','Outfit']];
 const fonts=(list=FONTS)=>list.flatMap(([id,n])=>[400,600,700].map(w=>`@font-face{font-family:"${n}";font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/${id}/files/${id}-latin-${w}-normal.woff2`,'base64')}) format("woff2")}`)).join('\n');
 const NI=process.argv.indexOf('--native'),NATIVE=NI>0,DIR=NATIVE?process.argv[NI+1]:'dist';if(!DIR)throw Error('--native needs a folder');
-const page=js=>fs.readFileSync('src/index.html','utf8').replace(/<!--clair-->([\s\S]*?)<!--end-->/,(_,t)=>NATIVE?'':t).replace('/*CSS*/',()=>fonts()+fs.readFileSync('src/style.css','utf8')).replace('/*JS*/',()=>js.replace(/<\/script/g,'<\\/script'));
+const page=js=>fs.readFileSync('src/index.html','utf8').replace(/<!--clair-->([\s\S]*?)<!--end-->/,(_,t)=>NATIVE?'':t).replace('/*CSS*/',()=>fonts()+fs.readFileSync('src/style.css','utf8')+(NATIVE?fs.readFileSync('src/native.css','utf8'):'')).replace('/*JS*/',()=>js.replace(/<\/script/g,'<\\/script'));
 // info page: a block <!--if NAME-->…<!--end--> stays only when the files in src/ contain NAME (<!--if no NAME-->: only when they do not)
 const info=()=>{const src=fs.readdirSync('src').filter(f=>f.endsWith('.js')).map(f=>fs.readFileSync('src/'+f,'utf8')).join('\n');fs.mkdirSync(DIR,{recursive:true});
   fs.writeFileSync(DIR+'/info.html',fs.readFileSync('src/info.html','utf8').replace(/<!--if (no )?(.+?)-->([\s\S]*?)<!--end-->/g,(_,no,name,t)=>src.includes(name)!==!!no?t:'').replace('/*FONTS*/',()=>fonts(FONTS.filter(f=>/Archivo|Jost/.test(f[1])))))};

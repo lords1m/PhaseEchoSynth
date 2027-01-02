@@ -6,6 +6,7 @@
 #include "kernel.h"
 #include "mod.h"
 #include "shapes.h"
+#include <atomic>
 #include <memory>
 #include <vector>
 
@@ -73,10 +74,12 @@ public:
   double now() const { return (double) now_; }
   void offline(bool v) { wait_ = v; } // wait for the kernel
   uint64_t lost = 0; // kicks that were not possible
+  // the picture starts again with no tables: a table from the store sends its job again at its next kick. From any thread
+  void showAgain() { picture_.fetch_add(1, std::memory_order_relaxed); }
 
 private:
   struct Key { double v[18]{}; bool any = false; bool operator==(const Key& o) const { if (any != o.any) return false; for (int i = 0; i < 18; i++) if (v[i] != o.v[i]) return false; return true; } };
-  struct Table { Zeroed<float> d; Job* job = nullptr; uint32_t serial = 0; int id = 0, rows = 0; bool used = false, cached = false; uint64_t order = 0; Key key; };
+  struct Table { Zeroed<float> d; Job* job = nullptr; uint32_t serial = 0; int id = 0, rows = 0; bool used = false, cached = false; uint64_t order = 0; Key key; uint32_t seen = 0; }; // seen: the picture that has the job of this table
   struct Plan { bool on = false; double x = 0, t = 0; int n = 2, k = 1; Key key; double A = 0; };
   struct Order { // an ordered kick
     double A = 0, f = 0, at = 0, xs = 1;
@@ -147,6 +150,7 @@ private:
   void limit(float* L, float* R, int n, bool lv);
   void send(Event::Type t, int ring, int id, double at);
   void sendJob(const JobSpec&, bool mute);
+  void showTable(const JobSpec&, Table*, bool sent);
 
   const double sr_;
   Kernel& K_;
@@ -161,6 +165,7 @@ private:
   int order_[RINGS]{}, active_ = 0; // rings in the order of their first use, as the Map of the web version
   Table tables_[TABLES];
   uint64_t stamp_ = 0;
+  std::atomic<uint32_t> picture_{1};
   int ids_ = 0;
   int64_t now_ = 0;
   double env_ = 0, lvl_ = 0, slow_env_ = 0, gl_ = .8, calm_ = 0, count_ = 0;

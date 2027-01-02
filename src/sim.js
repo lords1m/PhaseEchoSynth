@@ -106,10 +106,10 @@ export let playing=0;
 export const seqMsg=()=>playing?{f:mf(S.root),len:15/S.bpm,steps:S.steps.map(q=>q&&{k:q.k,a:q.a})}:null;
 // melody from a MIDI file; the pitch control moves it in semitones from C3
 const songMsg=()=>playing&&S.song?{id:S.song.id,sp:S.bpm/60,len:S.song.len,ev:S.song.ev.map(e=>({...e,f:mf(e.n+S.root-48)}))}:null;
-export const cue=()=>NATIVE?(push(),NATIVE.emit('par',{par:{seq:playing?1:0}})):send({seq:S.song?null:seqMsg(),song:songMsg()});
+export const cue=()=>NATIVE?push():send({seq:S.song?null:seqMsg(),song:songMsg()});
 // the switch of the sequencer came from the host
 export const setPlaying=v=>{playing=v};
-export async function run(v){if(v)try{await audio()}catch{return}playing=v;cue()}
+export async function run(v){if(v)try{await audio()}catch{return}playing=v;cue();NATIVE?.emit('par',{par:{seq:v?1:0}})}
 export async function kick(k,a,hold){pads.add(1);try{await audio()}catch{return}until=Math.max(until,performance.now()+500+(ctx?late():0));send({hit:{ring:0,f:mf(S.root),k,a,fresh:a>=2?1:0,hold:hold()?1:0}})}
 export const off=()=>{pads.clear();send({off:0})};
 // Preview: when there is no sound, the scene shows the effect of the controls without sound.

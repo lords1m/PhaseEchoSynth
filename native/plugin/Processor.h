@@ -24,6 +24,8 @@ public:
   void reset() override;
   void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
   using AudioProcessor::processBlock;
+  void processBlockBypassed(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+  using AudioProcessor::processBlockBypassed;
   bool hasEditor() const override { return true; }
   juce::AudioProcessorEditor* createEditor() override;
   void getStateInformation(juce::MemoryBlock&) override;
@@ -33,8 +35,9 @@ public:
   Parameter& par(int i) { return *par_[(size_t) i]; }
   // the sound in the format of the presets of the web version, with the values of the parameters
   pes::Json preset() const;
-  // takes a sound. values: also the parameters. song: melody, Null = none
-  void setPreset(const pes::Json&, const pes::Json& song, bool values, bool tellHost);
+  // takes a sound. values: also the parameters. song: melody, Null = none.
+  // seen: the revision that the sender knows. When there is a newer sound, nothing changes and the result is false; otherwise seen is the new revision
+  bool setPreset(const pes::Json&, const pes::Json& song, bool values, bool tellHost, uint32_t* seen = nullptr);
   pes::Json song() const;
   uint32_t revision() const { return rev_; } // changes when setPreset() or the host gives a new sound
   // free data of the user interface that the project keeps (design, name of the preset)
@@ -54,6 +57,7 @@ public:
 
 private:
   void publish();
+  void readMidi(const juce::MidiBuffer&, int n);
   const pes::Patch* take();
 
   std::array<Parameter*, pes::NPAR> par_{};

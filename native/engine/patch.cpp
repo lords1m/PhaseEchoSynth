@@ -84,6 +84,20 @@ Json cleanMod(const Json& o) {
   r.set("lfo", lfo); r.set("env", env); r.set("mac", mac); r.set("con", con);
   return r;
 }
+static const std::vector<Json>& listOf(const Json& o) { return o.isArray() ? o.items() : o["presets"].items(); }
+Json mergeLists(const Json& base, const Json& mine, const Json& other) {
+  const auto find = [](const Json& l, const Json& p) -> const Json* { for (const Json& q : listOf(l)) if (!q["id"].str().empty() && q["id"] == p["id"]) return &q; return nullptr; };
+  Json list = Json::array();
+  for (const Json& p : listOf(mine)) {
+    const Json *b = find(base, p), *q = find(other, p);
+    if (b && *b == p) { if (!q) continue; list.push(*q); } // not changed here: as in the file, where it can also be gone
+    else list.push(p);
+  }
+  for (const Json& q : listOf(other)) if (!q["id"].str().empty() && !find(mine, q)) { const Json* b = find(base, q); if (!b || !(*b == q)) list.push(q); } // new in the file, or changed there and deleted here
+  Json o = Json::object();
+  o.set("app", "PhaseEchoSynth"); o.set("version", 1); o.set("presets", list);
+  return o;
+}
 ModData modOf(const Json& o) {
   ModData m;
   for (size_t i = 0; i < 3; i++) {

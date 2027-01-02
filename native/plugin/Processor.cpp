@@ -39,6 +39,20 @@ void Processor::reset() { if (synth_) synth_->reset(); beat_ = 0; ran_ = false; 
 const Patch* Processor::take() {
   for (;;) { const Patch* p = wanted_.load(); now_.store(p); if (wanted_.load() == p) return p; } // the other thread deletes nothing that now_ or before_ names
 }
+void Processor::readMidi(const juce::MidiBuffer& m, int n) {
+  midi_.clear();
+  for (const auto e : m) if (e.numBytes > 0 && e.numBytes <= 3 && midi_.size() < midi_.capacity()) midi_.push_back({juce::jlimit(0, juce::jmax(0, n - 1), e.samplePosition), {e.data[0], e.numBytes > 1 ? e.data[1] : (uint8_t) 0, e.numBytes > 2 ? e.data[2] : (uint8_t) 0}});
+}
+// JUCE takes the MIDI away here: without this, a note whose key goes up now never ends
+void Processor::processBlockBypassed(juce::AudioBuffer<float>& b, juce::MidiBuffer& m) {
+  b.clear();
+  if (!synth_) return;
+  readMidi(m, b.getNumSamples());
+  for (Command c; commands_.pop(c);) {}
+  synth_->bypass(midi_.data(), (int) midi_.size());
+  beat_ = 0; ran_ = false;
+  hostPlays.store(false, std::memory_order_relaxed);
+}
 void Processor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& m) {
   const juce::ScopedNoDenormals no;
   const int n = b.getNumSamples();
@@ -48,8 +62,7 @@ void Processor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& m) {
   s.offline(isNonRealtime());
   double par[NPAR];
   for (int i = 0; i < NPAR; i++) par[i] = par_[(size_t) i]->value();
-  midi_.clear();
-  for (const auto e : m) if (e.numBytes > 0 && e.numBytes <= 3 && midi_.size() < midi_.capacity()) midi_.push_back({juce::jlimit(0, juce::jmax(0, n - 1), e.samplePosition), {e.data[0], e.numBytes > 1 ? e.data[1] : (uint8_t) 0, e.numBytes > 2 ? e.data[2] : (uint8_t) 0}});
+  readMidi(m, n);
   for (Command c; commands_.pop(c);) s.command(c);
 
   Transport t;
@@ -131,14 +144,17 @@ Json Processor::preset() const {
 Json Processor::song() const { const juce::ScopedLock l(data_); return songJson_; }
 Json Processor::ui() const { const juce::ScopedLock l(data_); return ui_; }
 void Processor::setUi(const Json& u) { const juce::ScopedLock l(data_); ui_ = u.isObject() ? u : Json::object(); }
-void Processor::setPreset(const Json& in, const Json& song, bool values, bool tellHost) {
+bool Processor::setPreset(const Json& in, const Json& song, bool values, bool tellHost, uint32_t* seen) {
   Json o = cleanPreset(in);
-  if (o.isNull()) return;
+  if (o.isNull()) return true;
   {
     const juce::ScopedLock l(data_);
+    if (seen && *seen != rev_) return false;
     if (!(song == songJson_)) { song_ = song.isObject() ? songOf(song) : nullptr; songJson_ = song_ ? song : Json(); }
     preset_ = o;
     publish();
+    rev_++;
+    if (seen) *seen = rev_;
   }
   if (values) {
     const auto set = [&](int i, double v) { Parameter& p = par(i); if (p.value() == v) return; if (tellHost) { p.beginChangeGesture(); p.send(v); p.endChangeGesture(); } else p.put(v); };
@@ -146,8 +162,9 @@ void Processor::setPreset(const Json& in, const Json& song, bool values, bool te
     for (int i = 0; i < 3; i++) set(T_RATE1 + i, o["mod"]["lfo"][i]["rate"].num(1));
     for (int i = 0; i < 4; i++) set(PAR_MAC1 + i, o["mod"]["mac"][i]["v"].num());
     for (int i = T_FX; i < ND; i++) { const Param& p = FXPARAM[target(i).fx]; set(i, o["fx"][p.id].num(p.def)); }
+    rev_++; // now also the parameters are there
   }
-  rev_++;
+  return true;
 }
 void Processor::getStateInformation(juce::MemoryBlock& out) {
   Json o = Json::object(), more = Json::object();

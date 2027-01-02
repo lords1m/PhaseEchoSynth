@@ -17,6 +17,9 @@ Json cleanShape(const Json&, bool mask); // name of the list, or {name, t}
 Json cleanPreset(const Json&);           // without id. Null: this is not a preset
 Json emptyPreset();
 std::string cleanText(const Json&, size_t n);
+// The file with the presets has more than one writer. base: the list that was the start of mine, other: the file now. The result has the changes of both;
+// when both have changed the same preset, mine stays
+Json mergeLists(const Json& base, const Json& mine, const Json& other);
 
 ModData modOf(const Json& clean);
 FxData fxOf(const Json& clean);

@@ -1,7 +1,7 @@
 // User interface: all controls are flat 2D (HTML and SVG). The 3D scene is behind or above them.
 import {KICKS,KNAME,makeKick,MASKS,MNAME,makeMask,period,BNAME} from './shapes.js';
 import {mk,shape,now} from './sim.js';
-import {S,DEF,mf,push,send,run,kick,off,changed,tick,seqMsg,playing,setPlaying,bus,r,TAU} from './sim.js';import {NATIVE,FXPAR,tempo as bpmOf} from './native.js';
+import {S,DEF,mf,push,send,run,kick,off,changed,tick,seqMsg,playing,setPlaying,bus,r,TAU} from './sim.js';import {NATIVE,FXPAR,pacer,tempo as bpmOf} from './native.js';
 import {P,u0,v0,GAP,NUM} from './params.js';import {NOTE} from './notes.js';
 import {readMidi} from './midi.js';import {cue} from './sim.js';
 import m1 from '../midi/bach-prelude-c.mid';import m2 from '../midi/beethoven-ode-to-joy.mid';import m3 from '../midi/greensleeves.mid';import m4 from '../midi/night-arpeggio.mid';import m6 from '../midi/debussy-clair-de-lune.mid';import m5 from '../midi/low-pulse.mid';
@@ -51,7 +51,7 @@ function bars(all){const e=$('w-bars');if(!e)return;const c=e.querySelector('can
 let nt=0,nid='';function tell(id){nid=id;nt=performance.now()+3600;$('note').textContent=NOTE[cur][id]}
 function place(t){const v=t<nt&&show.where?.(nid),b=$('tip');b.classList.toggle('on',!!v);if(!v)return;const c=$('cv').getBoundingClientRect(),q=document.querySelector('.free').getBoundingClientRect(),o=q.width>280?q:c,n=$('note'),w=n.offsetWidth,h=n.offsetHeight,X=c.left+v[0],Y=c.top+v[1],lo=o.left+10,hi=o.right-w-10,up=v[1]-h-46>50,x=Math.max(lo,Math.min(hi,X-(v[0]>c.width/2?w*.25:w*.75))),y=up?Math.max(o.top+8,Y-h-52):Y+52;n.style.transform=`translate(${x}px,${y}px)`;const l=$('lead');l.setAttribute('x1',X);l.setAttribute('y1',Y);l.setAttribute('x2',Math.max(x+12,Math.min(x+w-12,X)));l.setAttribute('y2',up?y+h:y);$('dot').setAttribute('cx',X);$('dot').setAttribute('cy',Y)}
 function paintSteps(){document.querySelectorAll('.st').forEach((b,i)=>{const s=S.steps[i];b.classList.toggle('on',!!s);b.classList.toggle('soft',!!s&&s.a<2);b.style.setProperty('--f',s?Math.log(s.a/.1)/Math.log(100):0);b.lastChild.textContent=s?s.k:'';b.setAttribute('aria-label',`Step ${i+1}: ${s?`pad ${s.k}, ${s.a} Hz`:'empty'}`)});if(playing)cue()}
-function labels(){$('root').textContent=S.song?(S.root>48?'+':S.root<48?'−':'±')+Math.abs(S.root-48):note(mf(S.root));$('bpm').value=PLUG?Math.round(bpmOf(S)*100)/100:S.bpm;$('bpm').disabled=!!PLUG;$('play').textContent=PLUG?(playing?'Steps on':'Steps off'):playing?'Stop':'Start';if(PLUG){$('play').setAttribute('aria-pressed',!!playing);$('play').title='The steps or the melody play with the transport and the tempo of the host';$('bpm').title='Tempo of the host'}$('preset').value=S.preset;document.body.classList.toggle('song',!!S.song);document.querySelectorAll('.pad').forEach(e=>{const t=e.querySelector('small,.q');t.textContent=note(mf(S.root)*e.dataset.k)})}
+function labels(){$('root').textContent=S.song?(S.root>48?'+':S.root<48?'−':'±')+Math.abs(S.root-48):note(mf(S.root));$('bpm').value=PLUG?Math.round(bpmOf(S)*100)/100:S.bpm;$('bpm').disabled=!!PLUG;$('play').textContent=PLUG?'Steps':playing?'Stop':'Start';if(PLUG){$('play').setAttribute('aria-pressed',!!playing);$('play').title='The steps or the melody play with the transport and the tempo of the host';$('bpm').title='Tempo of the host'}$('preset').value=S.preset;document.body.classList.toggle('song',!!S.song);document.querySelectorAll('.pad').forEach(e=>{const t=e.querySelector('small,.q');t.textContent=note(mf(S.root)*e.dataset.k)})}
 // PLUG: in a plugin the sequencer follows the host, and no selection switches it on
 let PLUG=NATIVE?.plugin;
 async function go(v){await run(v);labels();if(!v)document.querySelector('.st.now')?.classList.remove('now')}
@@ -81,8 +81,8 @@ function wireWaves(){for(const i of['form','mask']){const e=$('w-'+i),c=e.queryS
   const e=$('w-bars'),c=e.querySelector('canvas');let x0,b0;e.querySelector('select').onchange=v=>kind(v.target.value);c.onpointerdown=v=>{v.preventDefault();c.setPointerCapture(v.pointerId);x0=v.clientX;b0=S.str};c.onpointermove=v=>{if(c.hasPointerCapture(v.pointerId))put('str',b0+(v.clientX-x0)/c.clientWidth)};bars(1)}
 function wire(){wireWaves();
   $('play').onclick=()=>go(playing?0:1);$('mel').replaceChildren(...MEL.map((o,i)=>new Option(o.song.name,'m'+i)),new Option('Open a MIDI file…','open'));mine();$('preset').onchange=e=>choose(e.target.value);
-  $('bpm').onchange=e=>{S.bpm=Math.max(40,Math.min(180,Math.round(+e.target.value)||60));labels();push();MU.refresh();if(playing)cue()};const tr=d=>{S.root=Math.max(24,Math.min(72,S.root+d));send({tune:{ring:0,f:mf(S.root)}});labels();changed('root');tell("root");if(playing)cue()};$('dn').onclick=()=>tr(-1);$('up').onclick=()=>tr(1);
-  document.querySelectorAll('.st').forEach((b,i)=>b.onclick=()=>{if(S.song){choose('0');return}S.steps[i]=S.steps[i]?null:{...brush};paintSteps()});
+  $('bpm').onchange=e=>{S.bpm=Math.max(40,Math.min(180,Math.round(+e.target.value)||60));labels();push();MU.refresh();if(playing)cue()};const tr=d=>{S.root=Math.max(24,Math.min(72,S.root+d));send({tune:{ring:0,f:mf(S.root)}});labels();changed('root');tell("root");if(playing||NATIVE)cue()};$('dn').onclick=()=>tr(-1);$('up').onclick=()=>tr(1);
+  document.querySelectorAll('.st').forEach((b,i)=>b.onclick=()=>{if(S.song){choose('0');return}S.steps[i]=S.steps[i]?null:{...brush};paintSteps();if(NATIVE)push()});
   document.querySelectorAll('.pad').forEach(e=>{const k=+e.dataset.k,force=v=>{if(cur!=='orbit'){const b=e.getBoundingClientRect();return 1-(v.clientY-b.top)/b.height}const b=e.ownerSVGElement.getBoundingClientRect(),z=800/b.width,x=(v.clientX-b.left)*z-400,y=(v.clientY-b.top)*z-14-CY;return(Math.hypot(x,y)-R0)/(R1-R0)};
     e.onpointerdown=v=>{v.preventDefault();try{e.setPointerCapture(v.pointerId)}catch{}hit(k,force(v),v.pointerId)};e.onpointerup=e.onpointercancel=v=>lift(v.pointerId);e.oncontextmenu=v=>v.preventDefault();e.onkeydown=v=>{if(v.key==='Enter'&&!v.repeat)hit(k,v.shiftKey?.44:.78,'e'+k)};e.onkeyup=()=>lift('e'+k)});
   for(const p of P){const e=$('c-'+p[0]),t=e.querySelector('.tr');let y0,x0,b0;const at=u=>put(p[0],v0(p,Math.max(0,Math.min(1,u))));MU.wireTarget(e);
@@ -99,7 +99,7 @@ const lamp=i=>{document.querySelector('.st.now')?.classList.remove('now');docume
 bus.note=i=>{const o=S.song,e=playing&&o&&o.ev[i];if(e)lamp(Math.floor(e.t%o.bar/o.bar*16+.01))};bus.step=i=>{if(playing&&!S.song)lamp(i)};
 $('pick').onclick=e=>{const d=e.target.dataset.go;if(d)design(d)};
 // preset manager. The output level is not part of a preset.
-const LIB=library(P.filter(p=>p[0]!=='vol').map(p=>[p[0],p[3],p[4],DEF[p[0]]]),NATIVE?{get:()=>NATIVE.lib,set:t=>{NATIVE.lib=t;NATIVE.emit('lib',{text:t})},watch:f=>NATIVE.on.lib=m=>{NATIVE.lib=m.text;f()}}:undefined),lb=$('lb');let edit='',back=null,ltab='u',more='',kept=''; // ltab: open list, more: preset with open actions, kept: the sound at the last load or save
+const LIB=library(P.filter(p=>p[0]!=='vol').map(p=>[p[0],p[3],p[4],DEF[p[0]]]),NATIVE?{get:()=>NATIVE.lib,set:t=>{const base=NATIVE.lib;NATIVE.lib=t;NATIVE.emit('lib',{text:t,base})},watch:f=>NATIVE.on.lib=m=>{NATIVE.lib=m.text;f()}}:undefined),lb=$('lb');let edit='',back=null,ltab='u',more='',kept=''; // ltab: open list, more: preset with open actions, kept: the sound at the last load or save
 const snap=()=>{const c=i=>SEL[i]==='own'?{name:OWN[i].name,t:OWN[i].src}:SEL[i];return{set:Object.fromEntries(P.filter(p=>p[0]!=='vol').map(p=>[p[0],S[p[0]]])),kind:S.kind,form:c('form'),mask:c('mask'),root:S.root,bpm:S.bpm,steps:S.steps,mel:S.song?S.song.name:'',mod:S.mod,fx:S.fx}};
 const mark=()=>kept=JSON.stringify(snap()),isNew=()=>kept!==JSON.stringify(snap());
 const LOST=' The browser cannot keep it after you close the page. Export your presets to a file.';
@@ -139,14 +139,17 @@ S.preset='0';S.song=null;S.steps=parse(PR[0][4]);const h0=location.hash.slice(1)
 if(NATIVE){bus.data=()=>{const{set,mod,fx,...o}=snap(),{lfo,mac,...m}=mod;return{...o,set:{},mod:{...m,lfo:lfo.map(({rate,...l})=>l),mac:mac.map(({v,...x})=>x)},fx:Object.fromEntries(Object.entries(fx).filter(([k])=>!FXPAR.includes(k)))}};
   const show=par=>{const a=NATIVE.take(S,par);if('seq'in par&&!!par.seq!==!!playing){setPlaying(par.seq?1:0);labels();if(!par.seq)document.querySelector('.st.now')?.classList.remove('now')}if(!a.length)return;
     // the same agreement as in put()
-    S.num=Math.round(S.num);S.ek=Math.round(S.ek);if(S.num<2)S.gap=0;else if(S.gap<.05)S.gap=GAP;if(S.str<.005)S.str=0;NATIVE.known(S);P.forEach(paint);bars();MU.refresh();push();changed(a[0])};
-  NATIVE.on.par=m=>show(m.par);NATIVE.on.say=m=>say(m.text);bus.tempo=()=>{if(PLUG){labels();MU.refresh();push()}};
-  NATIVE.on.load=m=>{PLUG=NATIVE.plugin=m.plugin;NATIVE.bpm=m.bpm;NATIVE.lib=m.lib;LIB.load();const p=m.preset,u=m.ui||{};
-    if(m.song){let i=MEL.findIndex(o=>o.song.name===m.song.name);if(i<0)i=MEL.push({song:{...m.song,id:'h'+performance.now()},p:SOFT})-1;S.song=MEL[i].song}else S.song=null;
+    S.num=Math.round(S.num);S.ek=Math.round(S.ek);if(S.num<2)S.gap=0;else if(S.gap<.05)S.gap=GAP;if(S.str<.005)S.str=0;NATIVE.known(S);P.forEach(paint);bars();MU.values();push();changed(a[0])};
+  NATIVE.on.par=m=>show(m.par);NATIVE.on.say=m=>say(m.text);bus.tempo=()=>{if(PLUG){labels();MU.values();push()}};
+  // the same name is not the same melody: the notes say it
+  const same=(a,b)=>{const q=(x,y)=>Math.abs((x??0)-(y??0))<1e-6;return q(a.len,b.len)&&q(a.bpm,b.bpm)&&q(a.bar,b.bar)&&a.ev.length===b.ev.length&&a.ev.every((e,i)=>{const o=b.ev[i],x=e.x||[],y=o.x||[];return['t','d','n','a','v','ring'].every(k=>q(e[k],o[k]))&&x.length===y.length&&x.every((v,j)=>q(v,y[j]))})};
+  NATIVE.on.load=m=>{NATIVE.wait();PLUG=NATIVE.plugin=m.plugin;NATIVE.bpm=m.bpm;NATIVE.lib=m.lib;LIB.load();const p=m.preset,u=m.ui||{};
+    let mel=-1;if(m.song){mel=MEL.findIndex(o=>o.song.name===m.song.name&&same(o.song,m.song));if(mel<0)mel=MEL.push({song:{...m.song,id:'h'+performance.now()},p:SOFT})-1;S.song=MEL[mel].song}else S.song=null;
     S.mod=cleanMod(p.mod);S.fx=cleanFx(p.fx);S.kind=p.kind;S.root=p.root;S.bpm=p.bpm;S.steps=p.steps;
     for(const i of['form','mask']){let w=p[i];BY[i]=null;if(w.t){const o=own(i,w.name,w.t);if(o)OWN[i]=o;w=o?'own':i==='form'?'sine':'point'}pickShape(i,w,1)}
-    S.preset=u.preset||'';design(NAMES.some(n=>n[0]===u.design)?u.design:cur);show(m.par);NATIVE.open(S,bus.data());mark();MU.refresh();push();NATIVE.handle()};
+    S.preset=u.preset?.[0]!=='m'?u.preset||'':mel<0?'':'m'+mel; // the number of a melody is different in each window
+    design(NAMES.some(n=>n[0]===u.design)?u.design:cur);show(m.par);NATIVE.open(S,bus.data());mark();MU.refresh();push();NATIVE.handle()};
   NATIVE.emit('ready')}
-// in the plugin, a computer without a graphics card needs seconds for one picture: then the scene waits between two pictures, so that the controls answer
-let painted=0,rest=0,calm=true,view='';const scene=(t,dt)=>{if(NATIVE){const c=$('cv'),v=cur+c.clientWidth+'x'+c.clientHeight;if(v!==view){view=v;rest=0}if(!calm){calm=true;const c=t-painted;rest=c>150?t+Math.min(4e3,c*3):0}if(t<rest)return;calm=false;painted=performance.now()}show.draw(t,dt)};
+// in the plugin, a computer without a graphics card needs seconds for one picture: see pacer()
+const pace=NATIVE&&pacer(),scene=(t,dt)=>{if(pace){if(!pace.due(t,cur+show.sized))return;pace.drawn(performance.now())}show.draw(t,dt)};document.addEventListener('visibilitychange',()=>pace?.pause());
 let mr=-1,last=performance.now();const loop=()=>{requestAnimationFrame(loop);const t=performance.now(),dt=Math.min(.1,(t-last)/1e3);last=t;tick(t,dt);scene(t,dt);place(t);bars();MU.frame();if(mr!==mk.rev){mr=mk.rev;if(!DR.mask)wave('mask')}const mel=playing&&S.song;$('state').textContent=mel&&r.src==='A'&&r.on&&r.out>.0015?note(r.f):r.src==='P'?'preview, no sound':!r.on?'empty':r.out<.0015?'silence':'sound'};loop();

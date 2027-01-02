@@ -62,7 +62,7 @@ Player::Table* Player::cached(const Key& k) { for (auto& t : tables_) if (t.used
 Player::Table* Player::table() {
   for (int pass = 0; pass < 2; pass++) {
     for (auto& t : tables_) if (!t.used && (!t.job || t.job->complete() || t.job->serial.load(std::memory_order_acquire) != t.serial)) {
-      t.used = true; t.cached = false; t.rows = 0; t.key = Key(); t.id = ++ids_; t.job = nullptr;
+      t.used = true; t.cached = false; t.rows = 0; t.key = Key(); t.id = ++ids_; t.job = nullptr; t.seen = 0;
       return &t;
     }
     Table* old = nullptr; // no free table: the oldest stored one goes away
@@ -93,6 +93,12 @@ int Player::rows(Table* t, int want) {
   want = std::min(want, J + 1);
   if (t->rows < want) t->rows = K_.need(t->job, want, wait_);
   return t->rows;
+}
+// the picture gets the job of a table one time. sent: the job goes to the kernel also
+void Player::showTable(const JobSpec& s, Table* t, bool sent) {
+  const uint32_t now = picture_.load(std::memory_order_relaxed);
+  if (t->seen != now || sent) sendJob(s, t->seen == now);
+  t->seen = now;
 }
 bool Player::submit(Ring& r, const JobSpec& s, Table* t, bool state, bool show) {
   Job* j = K_.fresh(wait_);
@@ -343,12 +349,14 @@ void Player::ask(Ring& r, const Order& p) {
   bool ok = true;
   if (p.skip && !ec && wipe && !K.plan.on) { // the next note starts a new cloud: the state is necessary only if an echo kick comes
     r.lazy = s; r.hasLazy = true;
-    if (!hitc) ok = submit(r, s, T, false, true);
-  } else if (hitc && p.skip) { if (!ec) { r.lazy = s; r.hasLazy = true; } }
+    if (!hitc) ok = submit(r, s, T, false, false);
+    if (ok) showTable(s, T, false);
+  } else if (hitc && p.skip) { if (!ec) { r.lazy = s; r.hasLazy = true; } showTable(s, T, false); }
   else {
     if (!wipe && r.hasLazy) submit(r, r.lazy, nullptr, true, true);
     r.hasLazy = false;
-    ok = submit(r, s, hitc ? nullptr : T, true, true);
+    ok = submit(r, s, hitc ? nullptr : T, true, false);
+    if (ok) showTable(s, T, true);
     K.state = ok;
   }
   if (!ok) { lost++; T->used = hitc != nullptr; return; }

@@ -189,6 +189,53 @@ TEST("MIDI: no note stays after all keys are up, also with chords of more than t
     EXPECT_MSG(s.sounding() == 0 && held(s) == 0, "seed " + std::to_string(seed) + ": " + std::to_string(s.sounding()) + ", " + std::to_string(held(s)));
   }
 }
+TEST("bypass: silence, and no note stays when its key goes up in this time") {
+  Synth s(48000);
+  s.offline(true);
+  const auto p = patch();
+  s.patch(p.get());
+  const Par v;
+  play(s, {{0, 0x90, 60, 100}, {0, 0x90, 64, 100}, {10, 0xB0, 64, 127}}, v, 9600, [] { return 256; });
+  EXPECT(s.sounding() == 2);
+  const MidiEvent m[] = {{0, {0x80, 60, 0}}, {0, {0x80, 64, 0}}, {0, {0xB0, 64, 0}}, {0, {0x90, 67, 100}}};
+  s.bypass(m, 4);
+  s.bypass(nullptr, 0);
+  EXPECT(s.sounding() == 0);
+  EXPECT(top(play(s, {}, v, 9600, [] { return 256; })) == 0);
+  // after it, the instrument plays again, and the pedal is up
+  EXPECT(top(play(s, {{0, 0x90, 60, 100}, {4800, 0x80, 60, 0}}, v, 9600, [] { return 256; })) > .05);
+  EXPECT(s.sounding() == 0);
+}
+TEST("picture: a table from the store sends its job again after the picture has lost its tables") {
+  Synth s(48000);
+  s.offline(true);
+  s.watch(true);
+  const auto p = patch();
+  s.patch(p.get());
+  const Par v;
+  const auto jobs = [&] { // the same note: how many tables does the picture get?
+    play(s, {{0, 0x90, 60, 100}, {2400, 0x80, 60, 0}}, v, 9600, [] { return 256; });
+    std::map<int, bool> got;
+    int kicks = 0, known = 0;
+    for (Event e; s.events.pop(e);) { if (e.type == Event::job && !e.mute) got[e.id] = true; if (e.type == Event::kick) { kicks++; known += got.count(e.id) > 0; } }
+    EXPECT(kicks == 1);
+    return known;
+  };
+  EXPECT(jobs() == 1); EXPECT(jobs() == 0); // the second time, the picture has it already
+  s.showAgain();
+  EXPECT(jobs() == 1); EXPECT(jobs() == 0);
+}
+TEST("presets: two windows write the same file") {
+  const auto list = [](const std::string& t) { return Json::parse("{\"app\":\"PhaseEchoSynth\",\"version\":1,\"presets\":[" + t + "]}"); };
+  const std::string a = R"({"id":"a","name":"A"})", a2 = R"({"id":"a","name":"A2"})", a3 = R"({"id":"a","name":"A3"})", b = R"({"id":"b","name":"B"})", c = R"({"id":"c","name":"C"})", d = R"({"id":"d","name":"D"})";
+  const auto names = [&](const std::string& base, const std::string& mine, const std::string& other) { std::string o; const Json l = mergeLists(list(base), list(mine), list(other)); for (const Json& p : l["presets"].items()) o += p["name"].str() + " "; return o; };
+  EXPECT(names(a + "," + b, a + "," + b + "," + c, a + "," + b + "," + d) == "A B C D "); // both add one
+  EXPECT(names(a + "," + b, a2 + "," + b, a) == "A2 ");                                    // I change A, the other deletes B
+  EXPECT(names(a + "," + b, b, a + "," + b + "," + c) == "B C ");                          // I delete A, the other adds C
+  EXPECT(names(a, a + "," + b, a2) == "A2 B ");                                             // the other changes A
+  EXPECT(names(a, a2, a3) == "A2 ");                                                        // both change A
+  EXPECT(mergeLists(Json::parse("[]"), list(a), Json::parse("[" + b + "]"))["presets"].size() == 2); // a list without a frame, as in an old file
+}
 TEST("MIDI: pedal, twelve voices, which note goes") {
   Synth s(48000);
   s.offline(true);

@@ -55,8 +55,11 @@ public:
   void reset();
   void process(float* L, float* R, int n, const MidiEvent* m, int nm, const Transport&, const double* par);
   void command(const Command&);
+  // the host has switched the instrument off: silence, and no note stays. The wheels and the pedal go on
+  void bypass(const MidiEvent* m, int nm);
   // for the picture: the audio thread writes, one other thread reads
   void watch(bool v) { watch_ = v; }
+  void showAgain() { P_.showAgain(); } // the picture has lost its tables
   Queue<Event> events{4096};
   struct View { PlayerState s; double bpm = 0, beat = 0; bool playing = false; };
   Queue<View> views{6};
@@ -93,7 +96,7 @@ private:
   const Patch *patch_ = nullptr, *next_ = nullptr;
   Patch empty_;
   double par_[NPAR], bpm_ = 0;
-  bool first_ = true;
+  bool first_ = true, asleep_ = false;
   Values v_, goal_;
   ModData mod_;
   FxData fxd_;
