@@ -1,7 +1,6 @@
 #include "params.h"
 #include "base.h"
-#include <cstdio>
-#include <cstdlib>
+#include <charconv>
 
 namespace pes {
 const Param PARAM[NP] = {
@@ -55,11 +54,11 @@ double convert(Conv c, double v) {
 }
 std::string toFixed(double v, int d) {
   const double k = std::pow(10., d), a = std::fabs(v), s = a * k, f = std::floor(s);
-  char b[64];
   // JavaScript rounds an exact half up, printf to the even digit. The half is exact only when the value is a short binary fraction
   const bool half = s < 1e15 && s - f == .5 && std::fmod(std::ldexp(a, 20), 1) == 0;
-  std::snprintf(b, sizeof b, "%.*f", d, half ? (f + 1) / k : a);
-  return v < 0 ? std::string("-") + b : std::string(b); // JavaScript keeps the sign also for -0.0
+  char b[352];
+  const auto e = std::to_chars(b, b + sizeof b, half ? (f + 1) / k : a, std::chars_format::fixed, d); // does not depend on the language of the host
+  return (v < 0 ? "-" : "") + std::string(b, e.ptr); // JavaScript keeps the sign also for -0.0
 }
 static std::string whole(double v) { return toFixed(jsRound(v) + 0., 0); }
 static std::string pct(double v) { const double r = jsRound(v * 100); return (r == 0 ? "0" : whole(r)) + " %"; }
@@ -94,9 +93,9 @@ bool valueOf(const Param& p, const std::string& in, double& out) {
     else if (in[i] == ',') t += '.';
     else if (in[i] != ' ' && in[i] != '+') t += in[i];
   }
-  char* e = nullptr;
-  double v = std::strtod(t.c_str(), &e);
-  if (e == t.c_str() || !std::isfinite(v)) return false;
+  double v = 0;
+  const char* e = std::from_chars(t.data(), t.data() + t.size(), v).ptr;
+  if (e == t.data() || !std::isfinite(v)) return false;
   const bool kilo = *e == 'k' || *e == 'K', milli = *e == 'm';
   switch (p.text) {
     case Text::pc: case Text::signPc: v /= 100; break;

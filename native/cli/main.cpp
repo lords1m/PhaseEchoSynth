@@ -2,8 +2,9 @@
 //   pes-render scene <scene.json> <out.wav> [--block n] [--worker]   plays the messages of a scene (check/compare.mjs writes them)
 //   pes-render shapes                                                tables of the shapes, partials and texts as JSON, for the comparison
 //   pes-render bench                                                 time of the kernel and of the player
+//   pes-render lead                                                  twelve notes in real time with some values of the latency
 #include "../engine/patch.h"
-#include "../engine/player.h"
+#include "../engine/synth.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -177,11 +178,47 @@ static int bench() {
   }
   return 0;
 }
+// chords of twelve notes in real time with nine new tables, because each strength has its own: how many samples must a kick be ordered before?
+static int lead() {
+  std::printf("%s. Times in ms, parts of the kernel: by the worker / by the audio thread / by both / missing\n", Kernel::instructions());
+  for (const int block : {64, 128, 512}) for (const int lead : {16, 64, 128, 240, 480}) {
+    Synth s(48000, true, lead);
+    Patch p;
+    s.patch(&p);
+    double par[NPAR];
+    for (int i = 0; i < NPAR; i++) par[i] = parInfo(i).def;
+    std::vector<float> L((size_t) block), R((size_t) block);
+    std::vector<double> T;
+    const auto t0 = Clock::now();
+    const int n = (int) (48000 * 1.6 / block);
+    int chord = 0;
+    for (int b = 0; b < n; b++) {
+      std::vector<MidiEvent> m;
+      if ((double) b * block / 48000 >= chord * .1) {
+        for (int i = 0; i < 12; i++) m.push_back({0, {0x80, (uint8_t) (40 + 4 * i), 0}});
+        for (int i = 0; i < 12; i++) m.push_back({0, {0x90, (uint8_t) (40 + 4 * i), (uint8_t) (5 + 11 * i)}});
+        chord++;
+      }
+      if (!m.empty()) par[P_TEMP] = .2 + .01 * chord; // no table from the chord before
+      const auto a = Clock::now();
+      s.process(L.data(), R.data(), block, m.data(), (int) m.size(), {}, par);
+      T.push_back(ms(a));
+      std::this_thread::sleep_until(t0 + std::chrono::duration<double>((b + 1.) * block / 48000));
+    }
+    std::sort(T.begin(), T.end());
+    double sum = 0;
+    for (const double x : T) sum += x;
+    const auto& K = s.kernel();
+    std::printf("  block %3d (%.2f ms), lead %3d, latency %.2f ms: mean %.3f, 99 %% %.3f, longest %.3f; %d / %d / %d / %d\n", block, block / 48., lead, s.latency() / 48., sum / (double) T.size(), T[T.size() * 99 / 100], T.back(), (int) K.worked, (int) K.helped, (int) K.twice, (int) K.late);
+  }
+  return 0;
+}
 int main(int argc, char** argv) {
   const std::string m = argc > 1 ? argv[1] : "";
   if (m == "scene" && argc > 3) return scene(argc, argv);
   if (m == "shapes") return shapes();
   if (m == "bench") return bench();
-  std::cerr << "pes-render scene <scene.json> <out.wav> [--worker] | shapes | bench\n";
+  if (m == "lead") return lead();
+  std::cerr << "pes-render scene <scene.json> <out.wav> [--worker] | shapes | bench | lead\n";
   return 2;
 }

@@ -14,8 +14,12 @@ concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  VST3SDK: v3.8.0_build_66
+  PLUGINVAL: v1.0.4
+
 jobs:
-  windows:
+  build:
     runs-on: windows-2022
     timeout-minutes: 60
     defaults:
@@ -32,9 +36,70 @@ jobs:
         run: cmake -S native -B build -A x64
       - name: Build
         run: cmake --build build --config Release --parallel
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PhaseEchoSynth-VST3
+          path: build/PhaseEchoSynth_artefacts/Release/VST3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PhaseEchoSynth-EXE
+          path: build/PhaseEchoSynth_artefacts/Release/Standalone/PhaseEchoSynth.exe
+          if-no-files-found: error
       - name: Tests of the web version
         run: npm test
-      - name: Tests of the engine and comparison with the JavaScript engine
+      - name: Tests of the engine, the instrument and the plugin; comparison with the JavaScript engine
         run: ctest --test-dir build -C Release --output-on-failure -V
-      - name: Time of the kernel and of the player
-        run: build/Release/pes-render.exe bench
+      - name: Time of the kernel and of the player, latency
+        run: build/Release/pes-render.exe bench && build/Release/pes-render.exe lead
+
+  # the same files as in the download, in the tools for plugins
+  host:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: PhaseEchoSynth-VST3
+          path: vst3
+      - uses: actions/download-artifact@v7
+        with:
+          name: PhaseEchoSynth-EXE
+          path: exe
+      - name: Program starts and ends
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force pictures | Out-Null
+          native/check/program.ps1 -Exe exe/PhaseEchoSynth.exe -Picture "$PWD/pictures/program.png"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: pictures
+      - uses: actions/cache@v6
+        id: validator
+        with:
+          path: tools/validator
+          key: validator-${{ env.VST3SDK }}-1
+      - name: Build the VST3 validator of Steinberg
+        if: steps.validator.outputs.cache-hit != 'true'
+        run: |
+          git clone --quiet --depth 1 --branch "$VST3SDK" --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git sdk
+          cmake -S sdk -B sdk-build -A x64 -DSMTG_ENABLE_VSTGUI_SUPPORT=OFF -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=ON -DSMTG_RUN_VST_VALIDATOR=OFF -DSMTG_CREATE_PLUGIN_LINK=OFF
+          cmake --build sdk-build --config Release --target validator --parallel
+          mkdir -p tools/validator
+          cp "$(find sdk-build -name validator.exe | head -1)" tools/validator/
+      - name: VST3 validator
+        run: |
+          tools/validator/validator.exe vst3/PhaseEchoSynth.vst3 | tail -n 4
+          tools/validator/validator.exe -e vst3/PhaseEchoSynth.vst3 | tail -n 4
+      - name: pluginval, level 10
+        run: |
+          curl -sSfL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL/pluginval_Windows.zip"
+          mkdir -p tools/pluginval && unzip -q pluginval.zip -d tools/pluginval
+          tools/pluginval/pluginval.exe --strictness-level 10 --validate "$(cygpath -w "$PWD/vst3/PhaseEchoSynth.vst3")" --vst3validator "$(cygpath -w "$PWD/tools/validator/validator.exe")"

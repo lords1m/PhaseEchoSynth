@@ -36,6 +36,7 @@ public:
   bool live() const { return live_; }
   bool ringing() const; // the delay or the reverb still have something to play
   void clear();
+  void reset(); // as after the constructor, the effects that are on have their full level at once
   // V: values with modulation, NV for each block of 16 samples
   void run(float* L, float* R, int len, const double* V, int rows);
 

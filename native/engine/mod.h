@@ -46,7 +46,7 @@ public:
   void ease(NoteMod&, double dt) const;
   double rate(const NoteMod* r, int i) const { return use[T_RATE1 + i] && r ? val(*r, T_RATE1 + i) : rt_[i]; }
   void step(NoteMod& r, double dt) const { r.age += dt; for (int i = 0; i < 3; i++) r.ph[i] += rate(&r, i) * dt; }
-  void tick(double* g, const NoteMod* r, double dt) const { for (int i = 0; i < 3; i++) g[i] += rate(r, i) * dt; }
+  void tick(double* phase, const NoteMod* r, double dt) const { for (int i = 0; i < 3; i++) phase[i] += rate(r, i) * dt; }
   double u(const NoteMod& r, int i) const { return clampTo(bu[i] + r.y[i], 0., 1.); }
   double val(const NoteMod& r, int i) const { const Param& p = target(i).p; return convert(p.conv, v0(p, u(r, i))); }
   void prop(NoteMod&, const NoteProp&) const;

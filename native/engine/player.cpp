@@ -258,6 +258,27 @@ void Player::hit(const Hit& m, double at, int sq) {
 void Player::release(int n) { Ring& r = ring_[n]; r.held = 0; r.next.hold = false; for (int i = 0; i < r.np; i++) if (!r.pend[i].sq) r.pend[i].hold = false; }
 void Player::releaseAt(int ring, double at) { if (nl_ < LATER) later_[nl_++] = {grid(at), ring, 0, 0, 0, 0}; else release(ring); }
 void Player::expression(int ring, double at, double bend, double press, double timb) { if (nl_ < LATER - 64) later_[nl_++] = {grid(at), ring, 1, (float) bend, (float) press, (float) timb}; }
+void Player::forget(int ring, double at) { at = grid(at); for (int i = 0; i < nl_; i++) if (later_[i].ring == ring && later_[i].at >= at) later_[i].ring = -1; }
+void Player::dropExpression() {
+  for (auto& r : ring_) {
+    if (r.x) { r.live = true; r.x = nullptr; r.nx = 0; r.bend = 12 * std::log2(r.pb); r.press = -1; r.timb = .5; }
+    for (Order* p : {&r.tab.p, &r.next.p}) { p->x = nullptr; p->nx = 0; }
+    for (auto& p : r.pend) { p.x = nullptr; p.nx = 0; }
+  }
+}
+void Player::reset() {
+  panic();
+  now_ = 0; calm_ = 0; lvl_ = 0; gl_ = P_.vol; active_ = 0; lost = 0;
+  seq_.on = song_.on = false;
+  for (int i = 0; i < 3; i++) M_.g[i] = 0;
+  for (auto& r : ring_) {
+    r.f = 110; r.e = r.hs = r.sum = r.xf = r.lfo = r.U = r.tf = r.sg = r.x0 = r.tilt = r.bend = 0;
+    r.al = r.A = r.xs = r.pb = r.gain = 1; r.sh = -1; r.tp = -1; r.press = -1; r.timb = .5; r.xi = r.nx = 0; r.x = nullptr; r.live = false; r.R = harmonic();
+    std::memset(r.dr, 0, sizeof r.dr); std::memset(r.di, 0, sizeof r.di);
+    r.m = NoteMod(); r.m.g = M_.g;
+  }
+  if (fx_) fx_->reset();
+}
 void Player::panic() {
   for (auto& r : ring_) {
     r.np = 0;
@@ -545,6 +566,7 @@ void Player::render(float* L, float* R, int len) {
       for (int i = 0; i < nl_; i++) {
         Later& x = later_[i];
         if (x.ring != r.n || x.at > now) continue;
+        if (!calmStep_ && ((r.next.on && r.next.at <= x.at) || (r.np && !r.pend[0].ec && r.pend[0].at <= x.at))) continue; // first the kick of this note
         if (x.type == 0) r.held = 0; else if (r.live) { r.bend = x.a; r.press = x.b; r.timb = x.c; }
         x.ring = -1;
       }

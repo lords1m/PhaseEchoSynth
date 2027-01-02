@@ -57,15 +57,19 @@ public:
   void hit(const Hit&, double at = -1, int sq = 0); // at: sample of the kick, −1 = as soon as possible
   void release(int ring);                           // end of a live kick (pads)
   void releaseAt(int ring, double at);
+  void forget(int ring, double at);                 // no releases and no expression from this time on: a new note takes the ring
+  void dropExpression();                            // the memory of the melody goes away
   void expression(int ring, double at, double bend, double press, double timb);
   void tune(int ring, double f) { ring_[ring].f = f; }
   void stale() { for (auto& r : ring_) r.fresh = true; }
   void panic();
+  void reset(); // as after the constructor: the same input gives the same bits again
   void restart() { count_ = 0; }
   void setSteps(const Step* s, double f, double len);                                             // 16 steps of len seconds, nothing = stop
   void setSong(const SongEvent* e, int n, double beatsPerSecond, double beats);                   // melody, nothing = stop
   void render(float* L, float* R, int n);
   void state(PlayerState&); // the level starts again at 0
+  int lead() const { return slow_; }
   double now() const { return (double) now_; }
   void offline(bool v) { wait_ = v; } // wait for the kernel
   uint64_t lost = 0; // kicks that were not possible

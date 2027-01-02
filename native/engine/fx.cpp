@@ -299,6 +299,15 @@ void Fx::wipe(int e) {
   }
 }
 void Fx::clear() { for (int e = 0; e < 5; e++) wipe(e); }
+void Fx::reset() {
+  clear();
+  cw_ = ew_ = rw_ = pw_ = 0; mPh_ = 0; mF_ = mType_; dF_ = 1; dNow_ = dOld_ = dType_; dKey_ = -1; rlev_ = 0;
+  std::memset(ap_, 0, sizeof ap_); std::memset(v_, 0, sizeof v_);
+  for (int k = 0; k < 3; k++) fw_[k] = k == fType_;
+  for (int i = 0; i < NV; i++) a_[i] = z_[i] = t_[i] = base_[i];
+  for (int e = 0; e < 5; e++) { act_[e] = on_[e]; w_[e] = on_[e] ? 1 : 0; cold_[e] = 0; }
+  alive();
+}
 void Fx::set(const FxData& o, double bpm) {
   for (int f = 0; f < NFX; f++) {
     const int i = valueOfFx(f);

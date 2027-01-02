@@ -91,7 +91,7 @@ int Kernel::need(Job* j, int rows, bool wait) {
     const auto t0 = std::chrono::steady_clock::now();
     while (j->part[c].load(std::memory_order_acquire) != 2) {
       for (int i = 0; i < 32; i++) _mm_pause();
-      if (std::chrono::steady_clock::now() - t0 > std::chrono::microseconds(100)) { rows_(j, c, mine_); j->part[c].store(2, std::memory_order_release); twice.fetch_add(1, std::memory_order_relaxed); break; }
+      if (std::chrono::steady_clock::now() - t0 > std::chrono::microseconds(250)) { rows_(j, c, mine_); j->part[c].store(2, std::memory_order_release); twice.fetch_add(1, std::memory_order_relaxed); break; }
     }
   }
   return c * CH < J + 1 ? c * CH : J + 1;
@@ -115,12 +115,12 @@ void Kernel::loop() {
   while (!stop_) {
     for (int r = qr_.load(std::memory_order_relaxed); r != qw_.load(std::memory_order_acquire); r = (r + 1) % (JOBS + 1), qr_.store(r, std::memory_order_release)) list[n++] = {q_[r].load(std::memory_order_acquire), 0};
     if (!n) { wake_.acquire(); continue; }
-    // the job with the smallest number of parts that are done; the older one first
+    // the job with the smallest number of parts that are done; of equal ones the last, because the player asks for the first one first. So the two do not meet at the same part
     int best = -1;
     for (int i = 0; i < n; i++) {
       Entry& e = list[i];
       while (e.next < PARTS && e.j->part[e.next].load(std::memory_order_acquire) != 0) e.next++;
-      if (e.next < PARTS && e.j->ready() && (best < 0 || e.next < list[best].next)) best = i;
+      if (e.next < PARTS && e.j->ready() && (best < 0 || e.next <= list[best].next)) best = i;
     }
     for (int i = n - 1; i >= 0; i--) if (list[i].next == PARTS) { // nothing left to start
       if (best > i) best--;
