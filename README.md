@@ -13,9 +13,9 @@ Each control changes the part of the scene that does the same function.
 
 | Control | Glass | Accelerator | Orbit | Pins |
 |---|---|---|---|---|
-| Speed spread | height of the bead band | thickness of the beam | width of the ice ring | area of the raised pins |
-| Speed groups | number of bead bands | number of beams | number of ice rings | number of pin circles |
-| Group spacing | space between the bands | space between the beams | space between the rings | space between the circles |
+| Speed spread | thickness of the bead layer | thickness of the beam | width of the ice ring | area of the raised pins |
+| Speed groups | number of bead layers | number of beams | number of ice rings | number of pin circles |
+| Group spacing | space between the layers | space between the beams | space between the rings | space between the circles |
 | Echo strength, time, number | second kick: beads gather again | second kick: bunches come back | second kick: peaks at the edge come back | second kick: peaks in the pins come back |
 | Partial shift | waves in the liquid change their form | bright parts of the beam change their form | peaks at the edge change their form | waves in the brass pins change their form |
 | Diffusion | beads spread, liquid becomes flat | beam becomes wider and even | ice spreads, edge becomes flat | brass pins become level |
@@ -23,7 +23,7 @@ Each control changes the part of the scene that does the same function.
 | Hold strength | two electromagnets | two jaws | two shepherd moons | two brake shoes |
 | Pickup width | microphone head | length of the monitor | size of the moon | microphone head |
 | Output level | meter, knob, lamp | meter, knob, lamp | light of the moon | meter, knob, lamp |
-| Kick shape | curve of the beads after a kick | which particles become fast and slow | curve of the ice after a kick | curve of the pins after a kick |
+| Kick shape | curve of the beads around the axis after a kick | which particles become fast and slow | curve of the ice after a kick | curve of the pins after a kick |
 | Pickup shape | copper contour in the liquid ring | copper contour around the ring | orange contour at the edge | copper contour between the pins |
 
 **Kick shape** is the force curve for one turn of the ring. **Pickup shape** is the contour that reads the density all around the ring. Select a shape or draw it. For the pickup you can also open a sound file: the program uses one period of its loudest part. The voice shapes are correct near A3, because the contour stays the same for all notes.
@@ -40,6 +40,8 @@ Each control changes the part of the scene that does the same function.
 - This echo is not the **Delay** of the tab **Effects**: see [Delay and echo](#delay-and-echo).
 
 **Partial shift** moves the partials from the harmonic series (0 %) to the partials of a body (100 %). The ratios of the metal bar (free ends), the metal plate (supported edges, sides 1.4 : 1) and the drumhead come from their equations. The stiff string uses the inharmonicity B = 0.002. The bell uses typical values of a tuned church bell; above partial 12 they are an estimate. The strike note is the pitch, and the hum is one octave lower. The liquid, the light, the edge and the brass pins show the wave that the pickup reads. The beads, the beam, the ice and the steel pins show the particles.
+
+In **Glass**, the beads fill the inside of the vessel. The angle around the axis is the place on the ring, and the height is the speed. The distance from the axis has no function in the sound: the beads drift from the glass through the centre and back, in the slow motion of the ring. **Hold strength** brakes this drift too.
 
 A pattern can use its own shapes. When you select a different pattern, your shapes come back.
 
