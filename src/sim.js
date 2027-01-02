@@ -21,7 +21,7 @@ const pars=()=>({...Object.fromEntries(P.map(p=>[p[0],p[8](S[p[0]])])),part:part
 // shapes: curves for the particles, contour of the pickup for the picture
 const WV=new Map();export const mk={v:new Float32Array(360),rev:0};let mw='';const cont=()=>{const w=V.pick===S.pick?S.pick:Math.exp(Math.round(Math.log(V.pick)*30)/30),k=(S.mask?S.mask.id:0)+'/'+w;if(k===mw)return;mw=k;contour(S.mask,w/57.2958,mk.v);mk.rev++};
 export function shape(kind,o){S[kind]=o;if(kind==='form'&&o)WV.set(o.id,o.w);push();changed(kind)}
-export const r={th:new Float32Array(NP),p:new Float32Array(NP),vw:new Map(),ks:[],s:0,al:1,t:0,f:130.8,id:'',rng:25,rev:0,on:0,ring:-1,t0:0,f0:0,out:0,peak:0,rot:0,adv:0,rate:.5,sig:3.5,held:0,lev:0,db:-60,am:new Float32Array(VH+1),ph:new Float64Array(VH+1),e:null,oe:null,U:0,src:'P',mod:null,n1:new Float32Array(NP),n2:new Float32Array(NP)};
+export const r={th:new Float32Array(NP),p:new Float32Array(NP),vw:new Map(),ks:[],s:0,al:1,t:0,f:130.8,id:'',rng:25,rev:0,on:0,ring:-1,t0:0,f0:0,out:0,peak:0,rot:0,adv:0,rate:.5,sig:3.5,held:0,lev:0,db:-60,am:new Float32Array(VH+1),ph:new Float64Array(VH+1),e:null,oe:null,U:0,src:'P',mod:null,n1:new Float32Array(NP),n2:new Float32Array(NP),th0:new Float32Array(NP),p0:new Float32Array(NP),mix:1,ds:0,now:0,now0:0,kd:0,kt:0};
 export const bus={step:()=>{},note:()=>{},say:()=>{}};
 // speed distribution (Gauss and Lorentz convolved), peak 1
 const LU=new Map();
@@ -39,12 +39,24 @@ export function fd(th,p,a,b){const D2=V.forget**2;if(D2<1e-4){let h=0;for(let e=
 const cloud=(e,x)=>{let g=1;if(e.u){g=0;for(const u of e.u)g+=Math.cos(u*x);g/=e.u.length}return g*Math.exp(-.5*(e.sig*x)**2-e.gam*x)};
 export function cx(h,s){const n=r.vw.get(r.id),v=n||r.old,e=n?r.e:r.oe;if(!v)return[0,0];const x=Math.abs(h*s)/D,i=x|0;if(i>=J)return[0,0];const u=x-i,o=i*4*VH+(h-1)*4+(s<0?2:0),q=o+4*VH,g=Math.exp(-.5*(h*.012)**2-V.forget**2*h*h*Math.abs(s)**3/3)*(e&&e.raw?cloud(e,Math.abs(h*s)):1);return[g*(v[o]+u*(v[q]-v[o])),g*(v[o+1]+u*(v[q+1]-v[o+1]))*(s<0?-1:1)]}
 // density ρ(θ), the same harmonics as the sound. With shifted partials it is the wave that the pickup reads: each harmonic turns at its own rate r_h.
-export const NR=360,rho=new Float32Array(NR);
+export const NR=360,rho=new Float32Array(NR);const rho0=new Float32Array(NR);let d0=-1e9,dt0,dr0=0;
 function dens(s){rho.fill(1);let m=1;r.pw=0;const G=S.mask&&S.mask.g,pw=V.pick/57.2958,R=now(),tl=V.bright>0?-.02*V.bright:-.25*V.bright;for(let h=1;h<=VH;h++){let[a,b]=cx(h,s);r.am[h]=Math.hypot(a,b)*Math.exp(-.5*(h*pw)**2)*(G?Math.hypot(G[2*h],G[2*h+1]):1)*V.level*Math.exp(-tl*(h-1));if(Math.abs(a)+Math.abs(b)<1e-3)continue;r.pw+=2*(a*a+b*b)*Math.exp(-((h*pw)**2))*(G?G[2*h]**2+G[2*h+1]**2:1)*V.level**2*Math.exp(-2*tl*(h-1));if(R){const e=r.ph[h],w=Math.exp(-.5*((R[h]-h)*r.rate/25)**2),c=Math.cos(e)*w,q=Math.sin(e)*w,t=a*c+b*q;b=b*c-a*q;a=t} // very fast waves blur, as on a photo with 1/25 s
     const c=Math.cos(h*TAU/NR),q=Math.sin(h*TAU/NR);let x=1,y=0;for(let i=0;i<NR;i++){rho[i]+=2*(a*x-b*y);const z=x*c-y*q;y=x*q+y*c;x=z}}for(let i=0;i<NR;i++){if(rho[i]<0)rho[i]=0;if(rho[i]>m)m=rho[i]}return m}
 // fixed sequence of numbers: the same kick gives the same picture
 const Q=[[],[],[],[],[]];for(let i=0;i<NP;i++){const a=(i+.5)*.7548776662%1,b=(i+.5)*.5698402910%1;Q[0].push(Math.sqrt(-2*Math.log(1-a))*Math.cos(TAU*b));Q[1].push((i+.5)*.4142135624%1);Q[2].push(Math.max(-20,Math.min(20,Math.tan(Math.PI*((i+.5)*.7320508076%1-.5)))));Q[3].push(TAU*(i*.61803398875%1));Q[4].push((i+.5)*.6457513111%1)}
-let nk=0;const G2=Q[0].map((_,i)=>Q[0][(i*7919+13)%NP]),noise=()=>{const o=(nk++*4099)%NP;for(let i=0;i<NP;i++){const j=(i+o)%NP;r.n1[i]=Q[0][(j*31)%NP];r.n2[i]=G2[j]}};noise();
+for(let k=0;k<5;k++)Q[k]=Float64Array.from(Q[k]);
+let nk=0;const G2=Q[0].map((_,i)=>Q[0][(i*7919+13)%NP]),noise=()=>{const q=Q[0],{n1,n2}=r;let j=(nk++*4099)%NP,k=j*31%NP;for(let i=0;i<NP;i++){n1[i]=q[k];n2[i]=G2[j];if(++j===NP)j=0;if((k+=31)>=NP)k-=NP}};noise();
+// A kick changes the order of the particles at once. The picture goes there in a short time: from the place where each particle is on the screen (th0, p0) to its new place. mix: 0 = old, 1 = new.
+// place(i) = [angle, speed] on the screen, the same calculation as in the shaders
+export const place=i=>{const m=r.mix,t=r.th[i]+r.p[i]*r.now+r.kt*(.5*r.n1[i]+.2887*r.n2[i]),p=r.p[i]+r.kd*r.n1[i];return m<1?[(r.th0[i]+r.p0[i]*r.ds)*(1-m)+t*m,r.p0[i]*(1-m)+p*m]:[t,p]};
+const ease=(ms,tc)=>{const u=ms/tc;return u>9?1:1-(1+u)*Math.exp(-u)}; // starts and ends without a jump: 50 % after 1.7 tc, 90 % after 3.9 tc
+let pend=0,m0=-1e9,tc=80;const leave=()=>{if(pend||!r.rev)return;pend=1;const{th,p,n1,n2,th0,p0,mix:m,now:s,ds,kd,kt}=r,o=1-m;for(let i=0;i<NP;i++){th0[i]=(th0[i]+p0[i]*ds)*o+(th[i]+p[i]*s+kt*(.5*n1[i]+.2887*n2[i]))*m;p0[i]=p0[i]*o+(p[i]+kd*n1[i])*m}}; // = place(i)
+function arrive(t,dt){if(pend){pend=0;tc=Math.max(45,Math.min(80,(t-m0)*.25));m0=t-dt*1e3;r.now0=r.now-dt*r.al;const{th,p,th0,now:s}=r;for(let i=0;i<NP;i++)th0[i]+=TAU*Math.floor((th[i]+p[i]*s-th0[i])/TAU+.5)}r.mix=ease(t-m0,tc);r.ds=r.now-r.now0}
+// A new cloud has fixed places. Each particle takes one near its place on the screen: both lists in the order of the angle, turned so that the mean way is 0.
+// The scenes draw the first 6000, 11000 or all particles: each part changes places only inside itself, thus each scene has the same new cloud as before.
+const PART=[0,6000,11000,NP],ORD=PART.slice(1).map((b,k)=>Uint16Array.from({length:b-PART[k]},(_,i)=>i+PART[k]).sort((x,y)=>Q[3][x]-Q[3][y])),SRC=new Uint16Array(NP),OLD=new Uint16Array(NP),NEW=new Uint16Array(NP),BIN=new Uint16Array(NP),CNT=new Uint32Array(4097);
+function near(keep){const ps=Q[1],ang=Q[3],{th0}=r;for(let k=0;k<ORD.length;k++){const a=PART[k],b=PART[k+1],all=ORD[k];let L=0;for(let n=0;n<all.length;n++)if(ps[all[n]]>=keep)NEW[L++]=all[n];CNT.fill(0);for(let i=a;i<b;i++)if(ps[i]>=keep){const u=th0[i]/TAU;CNT[(BIN[i]=Math.min(4095,(u-Math.floor(u))*4096|0))+1]++}for(let c=0;c<4096;c++)CNT[c+1]+=CNT[c];
+  for(let i=a;i<b;i++)if(ps[i]>=keep)OLD[CNT[BIN[i]]++]=i;let d=0;for(let n=0;n<L;n++)d+=ang[NEW[n]]/TAU-BIN[OLD[n]]/4096;let j=L?((-Math.round(d))%L+L)%L:0;for(let n=0;n<L;n++){SRC[OLD[n]]=NEW[j];if(++j===L)j=0}}}
 // events of the two engines: 'A' = the sound that you hear, 'P' = the silent preview
 let ctx,node,main,boot,carry=0,next=0,hush=0,until=0;const pads=new Set();
 // The engine calculates the sound before you hear it (up to some 100 ms with a wireless headphone).
@@ -64,8 +76,8 @@ function ev(src,e,t){if(e.gone!=null){const k=src+e.gone;if(k===r.id&&r.vw.has(k
   if(!r.on||r.ring===n||t-r.t0>=30||e.f>=r.f0)see(src,n,g,1)}
 const noShow=src=>{r.src=src;r.on=0;r.old=null;r.ring=-1};
 // show one ring. hit: 1 = at the moment of its kick
-function see(src,n,g,hit){const e=g.e,go=r.on&&r.ring===n,keep=go?e.keep:0,D2=V.forget**2,kd=Math.sqrt(2*D2*Math.abs(e.q)),kt=kd*e.q;
-  for(let i=0;i<NP;i++){if(Q[1][i]>=keep){r.th[i]=Q[3][i];r.p[i]=e.sig*Q[0][i]+e.gam*Q[2][i]+(e.u?e.u[Q[4][i]*e.u.length|0]:0)}else{r.th[i]=(r.th[i]+r.p[i]*e.q+kt*(.5*r.n1[i]+.2887*r.n2[i]))%TAU;r.p[i]+=kd*r.n1[i]}r.p[i]+=g.A*g.W[(e.k*r.th[i]*651.8986)&4095]}noise();
+function see(src,n,g,hit){const e=g.e,go=r.on&&r.ring===n,keep=go?e.keep:0,D2=V.forget**2,kd=Math.sqrt(2*D2*Math.abs(e.q)),kt=kd*e.q;leave();near(keep);
+  for(let i=0;i<NP;i++){if(Q[1][i]>=keep){const j=SRC[i];r.th[i]=Q[3][j];r.p[i]=e.sig*Q[0][j]+e.gam*Q[2][j]+(e.u?e.u[Q[4][j]*e.u.length|0]:0)}else{r.th[i]=(r.th[i]+r.p[i]*e.q+kt*(.5*r.n1[i]+.2887*r.n2[i]))%TAU;r.p[i]+=kd*r.n1[i]}r.p[i]+=g.A*g.W[(e.k*r.th[i]*651.8986)&4095]}noise();
   if(r.vw.has(r.id)){r.old=r.vw.get(r.id);r.oe=r.e}r.e=e;r.ring=n;r.id=g.view;r.ks=g.ks;r.t0=g.t;r.f0=e.f;if(hit){r.s=0;r.al=V.flow;r.t=g.t;r.f=e.f}r.on=1;r.rev++;r.sig=e.sig+e.gam;r.U=e.u?e.u[e.u.length-1]:0;if(e.wipe||!hit){r.adv=0;r.ph.fill(0)}
   // the speed scale follows the force, so that a larger speed spread is a wider band
   r.to=8+r.ks.reduce((a,x)=>a+x.A,0)*.95+1.3*r.sig+r.U}
@@ -109,6 +121,8 @@ export function tick(t,dt){if(ctx)hear(t);if(!document.hidden){carry+=dt*24000;c
   live();cont();r.now=Math.max(-J*D,Math.min(J*D,r.s+r.al*Math.max(0,Math.min(120,t-r.t))/1e3));
   // slow motion of the ring: the rate follows the pitch; a brake that holds makes it slower
   const h=r.held?V.halt:0;r.br=(r.br||0)+(h-(r.br||0))*.2;r.rate=calm?0:Math.min(2.4,.5*r.f/130.8)*(1-.9*r.br);r.rot=(r.rot+dt*r.rate)%TAU;r.adv+=dt*r.rate;const R=now();if(R)for(let h=1;h<=VH;h++)r.ph[h]+=(R[h]-h)*dt*r.rate;
-  if(r.to)r.rng+=(r.to-r.rng)*.12;r.peak=dens(r.now);
+  r.kd=Math.sqrt(2*V.forget**2*Math.abs(r.now));r.kt=r.kd*r.now;arrive(t,dt);
+  // the density goes to its new curve in the same way: after a kick, and when the table of this kick comes from the worker
+  if(r.to)r.rng+=(r.to-r.rng)*.12;const tb=r.vw.get(r.id)||r.old;if(tb!==dt0||r.rev!==dr0){dt0=tb;dr0=r.rev;rho0.set(rho);d0=t-dt*1e3}r.peak=dens(r.now);const dm=ease(t-d0,tc);if(dm<1){r.peak=1;for(let i=0;i<NR;i++){rho[i]=rho0[i]+(rho[i]-rho0[i])*dm;if(rho[i]>r.peak)r.peak=rho[i]}}
   // output level: of the sound, the measured level of all notes; of the preview, as the engine calculates it (compression included). Peak meter: fast up, slow down
   const x=r.on&&Math.abs(r.now)<3.98?Math.sqrt(r.pw):0,y=.42*V.vol*Math.min(5,(1.2/(x+.03))**.325)*x,db=Math.max(-60,20*Math.log10(Math.min(.9,r.src==='A'?r.out:y)+1e-4));r.db=db>r.db?r.db+(db-r.db)*.6:Math.max(db,r.db-24*dt);r.lev=Math.max(0,Math.min(1,(r.db+46)/46))}

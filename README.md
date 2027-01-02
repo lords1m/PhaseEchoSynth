@@ -47,6 +47,8 @@ A pattern can use its own shapes. When you select a different pattern, your shap
 
 The scene follows the sound that you hear: each kick, the lights of the steps and the meter wait for the output delay that the browser reports (for example with a wireless headphone). In a melody, the scene shows the newest note, and of a chord the highest note. When this note is over, the scene shows the loudest note that you still hear. The meter shows the level of all notes together.
 
+The sound of a kick starts at once. The picture takes about 0.3 seconds to go from the old to the new order of the particles, and less when the kicks follow each other fast.
+
 When there is no sound, the scene shows a silent preview with the current settings. The pin picture includes diffusion only after the last kick.
 
 ## Modulation
