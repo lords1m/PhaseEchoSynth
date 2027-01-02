@@ -16,6 +16,7 @@ Each control changes the part of the scene that does the same function.
 | Speed spread | height of the bead band | thickness of the beam | width of the ice ring | area of the raised pins |
 | Speed groups | number of bead bands | number of beams | number of ice rings | number of pin circles |
 | Group spacing | space between the bands | space between the beams | space between the rings | space between the circles |
+| Echo strength, time, number | second kick: beads gather again | second kick: bunches come back | second kick: peaks at the edge come back | second kick: peaks in the pins come back |
 | Partial shift | waves in the liquid change their form | bright parts of the beam change their form | peaks at the edge change their form | waves in the brass pins change their form |
 | Diffusion | beads spread, liquid becomes flat | beam becomes wider and even | ice spreads, edge becomes flat | brass pins become level |
 | Drift rate | beads move apart | fast (blue) and slow (orange) particles move apart | spiral winds | pattern winds |
@@ -28,6 +29,14 @@ Each control changes the part of the scene that does the same function.
 **Kick shape** is the force curve for one turn of the ring. **Pickup shape** is the contour that reads the density all around the ring. Select a shape or draw it. For the pickup you can also open a sound file: the program uses one period of its loudest part. The voice shapes are correct near A3, because the contour stays the same for all notes.
 
 **Speed groups** and **Group spacing** divide the particles into 2 to 5 clouds with different speeds. A small spacing makes beats, a large spacing makes a rough or metallic sound. The full pattern comes back after 1 / spacing seconds. One group is the same as a spacing of 0 Hz.
+
+**Echo strength**, **Echo time** and **Echo number** give each note a second kick. The first kick puts an order into the speeds of the particles. The tone decays, but the order stays. The second kick brings it back, and the tone returns.
+
+- **Echo strength** 0 % switches it off. 100 % gives the strongest first echo for each echo time and number: the engine adapts the strength of the kick (limit 10 Hz, as the pads). Above 100 %, the energy goes to more echoes with a different colour.
+- **Echo time** T is the time between the two kicks. **Echo number** n: the second kick has n times the number of the first kick. The echo comes around T / (n − 1) after the second kick; its level is 0 at exactly this time, with a peak before and a peak after it. This is for a constant drift rate; the drift rate changes both times.
+- While you hold a note, **Hold strength** brakes only at the echo, so that the note stays there.
+- A new note on the same voice cancels the echo of the old note. The pads and the steps use one voice; a melody has twelve, and its highest channel stays on one voice. For a fast melody, use a short echo time.
+- The echo kick does not start the envelopes and the LFOs again.
 
 **Partial shift** moves the partials from the harmonic series (0 %) to the partials of a body (100 %). The ratios of the metal bar (free ends), the metal plate (supported edges, sides 1.4 : 1) and the drumhead come from their equations. The stiff string uses the inharmonicity B = 0.002. The bell uses typical values of a tuned church bell; above partial 12 they are an estimate. The strike note is the pitch, and the hum is one octave lower. The liquid, the light, the edge and the brass pins show the wave that the pickup reads. The beads, the beam, the ice and the steel pins show the particles.
 
@@ -53,7 +62,7 @@ Targets are all controls, and in the panel **Kick strength**, **Pitch** (±24 se
 
 - **Depth** is a part of the range of the control, also for logarithmic controls. The sources of a target add up; the value stays in the range. The control keeps its own value.
 - **Via** is a second source that controls the depth. **Curve** bends the source.
-- **per kick**: Speed spread, Speed groups, Group spacing and Kick strength take their value at the time of the kick. An envelope or a retrigger LFO gives its value directly before the kick. Speed spread and the groups have an effect only when the kick starts a new cloud: the first kick, a strength from 2 Hz, and each MIDI note. Kick strength moves in 16 steps, as the pads.
+- **per kick**: Speed spread, Speed groups, Group spacing, Kick strength and the three echo controls take their value at the time of the kick. An envelope or a retrigger LFO gives its value directly before the kick. Speed spread and the groups have an effect only when the kick starts a new cloud: the first kick, a strength from 2 Hz, and each MIDI note. Kick strength moves in 16 steps, as the pads.
 - **Output level** and the rate of a free LFO are the same for all notes. A source of a note (for example an envelope) uses the newest note there.
 - A **feedback loop** is permitted. It uses the value of the last block (16 samples), and the matrix marks it.
 - The same input gives the same sound: chance has a fixed start value, and the LFO phase comes from the sample time. A free LFO in Hz continues when you press **Start**; an LFO in time with the tempo follows the bar.

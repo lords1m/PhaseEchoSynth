@@ -20,7 +20,7 @@ export function REG(){const{P,u0,v0}=PARAMS(),id=v=>v,sg=v=>v>0?'+':v<0?'−':'�
     {id:'timb',name:'CC 74',grp:'MPE',hue:270,hint:'MPE: timbre, 0 in the middle',bi:()=>true,val:r=>r.timb},
     {id:'bend',name:'Bend',grp:'MPE',hue:90,hint:'MPE: pitch bend, ±1 = 12 semitones',bi:()=>true,val:r=>r.bend}];
   // when: run = all the time, kick = value at the kick, cloud = value at a kick that starts a new cloud of particles. all: one value for all notes. jump: no smoothing at a kick
-  const dst=(p,when='run',o)=>({id:p[0],name:p[1],p,when,all:0,jump:1,...o}),WHEN={temp:'cloud',num:'cloud',gap:'cloud'};
+  const dst=(p,when='run',o)=>({id:p[0],name:p[1],p,when,all:0,jump:1,...o}),WHEN={temp:'cloud',num:'cloud',gap:'cloud',echo:'kick',etime:'kick',ek:'kick'};
   const DST=[...P.map(p=>dst(p,WHEN[p[0]],{ctl:1,...(p[0]==='vol'?{all:1,jump:0}:{})})),
     dst(['force','Kick strength','',.1,10,hz,1,3.16,id],'kick'),
     dst(['pitch','Pitch','',-24,24,v=>sg(v)+Math.abs(v).toFixed(1)+' st',0,0,id]),

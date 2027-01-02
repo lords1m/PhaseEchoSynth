@@ -110,6 +110,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </figure>
 <p>Der zweite Stoß muss schwächer als 2 Hz sein. Ab 2 Hz verteilt der Stoß die Teilchen zuerst wieder gleichmäßig, und die alte Ordnung ist weg. Die Designs <span lang="en">Accelerator</span> und <span lang="en">Pins</span> zeigen die Stärke in Hz auf dem Pad.</p>
 <p>Diffusion ändert die Geschwindigkeiten zufällig. Deshalb schwächt sie das Echo.</p>
+<h3>Echo in jeder Note</h3>
+<p>Mit <b lang="en">Echo strength</b> über 0 % folgt jeder Note von selbst ein zweiter Stoß. Er löscht die Ordnung nicht, auch nicht nach einem starken Stoß oder in einer Melodie. Der Ton klingt aus und kehrt dann zurück. Hältst du die Note, bremst <b lang="en">Hold strength</b> erst beim Echo. Kommt auf derselben Stimme vorher eine neue Note, entfällt das Echo der alten.</p>
 </section>
 
 <section id="de-controls">
@@ -122,6 +124,9 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <tr><th scope="row"><b lang="en">Diffusion</b><span>0–4</span></th><td data-h="Vorgang im Ring">Der Regler ändert die Geschwindigkeiten zufällig. Er löscht die Ordnung.</td><td data-h="Wirkung auf den Klang">Mehr Diffusion macht den Ton kürzer und das Echo schwächer.</td></tr>
 <tr><th scope="row"><b lang="en">Drift rate</b><span>−1 bis 2</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt das Tempo der Drift. Bei einem negativen Wert läuft die Drift rückwärts.</td><td data-h="Wirkung auf den Klang">Ein höheres Tempo macht den Ton kürzer.</td></tr>
 <tr><th scope="row"><b lang="en">Hold strength</b><span>0–100 %</span></th><td data-h="Vorgang im Ring">Der Regler bremst die Drift, solange du ein Pad hältst. In einer Melodie bremst er sie für die Dauer jeder Note.</td><td data-h="Wirkung auf den Klang">Der Ton bleibt länger.</td></tr>
+<tr><th scope="row"><b lang="en">Echo strength</b><span>0–200 %</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt die Stärke des zweiten Stoßes. 0 % schaltet ihn aus. Bei 100 % ist das erste Echo am stärksten, für jede Echozeit.</td><td data-h="Wirkung auf den Klang">Der Ton kehrt nach dem Ausklingen zurück. Über 100 % wird das Echo anders gefärbt und verteilt sich auf mehrere Echos.</td></tr>
+<tr><th scope="row"><b lang="en">Echo time</b><span>0,1–2 s</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt die Zeit <var>T</var> zwischen den zwei Stößen.</td><td data-h="Wirkung auf den Klang">Eine längere Zeit lässt den Ton später zurückkehren.</td></tr>
+<tr><th scope="row"><b lang="en">Echo number</b><span>2–6</span></th><td data-h="Vorgang im Ring">Der zweite Stoß hat die Zahl des ersten, mal diesen Wert <var>n</var>.</td><td data-h="Wirkung auf den Klang">Das Echo kommt um <var>T</var>/(<var>n</var> − 1) nach dem zweiten Stoß. Bei einer größeren Zahl klingt es höher.</td></tr>
 <!--if Partial shift--><tr><th scope="row"><b lang="en">Partial shift</b><span>0–100 %</span></th><td data-h="Vorgang im Ring">Jede Welle der Dichte dreht sich mit eigenem Tempo.</td><td data-h="Wirkung auf den Klang">Der Regler verschiebt die Teiltöne von der harmonischen Reihe zu den Teiltönen eines Körpers.</td></tr><!--end-->
 <tr><th scope="row"><b lang="en">Pickup width</b><span>0,2–12°</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt die Breite des Abnehmers.</td><td data-h="Wirkung auf den Klang">Ein breiter Abnehmer liest weniger hohe Teiltöne.</td></tr>
 <tr><th scope="row"><b lang="en">Output level</b><span>0–100 %</span></th><td data-h="Vorgang im Ring">Der Regler ändert nichts im Ring.</td><td data-h="Wirkung auf den Klang">Der Regler bestimmt die Lautstärke.</td></tr>
@@ -214,6 +219,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <section id="de-try">
 <h2>Ausprobieren</h2>
 <p>Die Liste neben <b lang="en">Start</b> enthält die Muster.</p>
+<h3>Echo in jeder Note mit <span lang="en">Second wave</span></h3>
+<ol class="try"><li>Wähle das Muster <b lang="en">Second wave</b>. Jeder Ton klingt aus und kehrt zurück.</li><li>Stelle <b lang="en">Echo strength</b> auf 0 %. Die Rückkehr fehlt.</li><li>Stelle <b lang="en">Echo strength</b> wieder auf 100 % und <b lang="en">Echo number</b> auf 3. Das Echo kommt früher und klingt höher.</li></ol>
 <h3>Echo mit <span lang="en">Quiet trigger</span></h3>
 <ol class="try"><li>Wähle das Muster <b lang="en">Quiet trigger</b>.</li><li>Drücke <b lang="en">Start</b>, wenn das Muster nicht läuft.</li><li>Achte auf den Ton nach dem zweiten Stoß. Dieser Ton enthält das Echo.</li><li>Stelle <b lang="en">Diffusion</b> auf den höchsten Wert. Das Echo wird schwächer.</li></ol>
 <!--if Split rings--><h3>Gruppen mit <span lang="en">Split rings</span></h3>
@@ -287,6 +294,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </figure>
 <p>The second kick must be weaker than 2 Hz. At 2 Hz or more, the kick first distributes the particles evenly again, and the old order is gone. The designs Accelerator and Pins show the strength in Hz on the pad.</p>
 <p>Diffusion changes the speeds at random. Thus, it makes the echo weaker.</p>
+<h3>Echo in each note</h3>
+<p>With <b>Echo strength</b> above 0 %, a second kick follows each note automatically. It does not clear the order, also after a strong kick or in a melody. The tone decays and then returns. If you hold the note, <b>Hold strength</b> brakes only at the echo. If a new note comes before that on the same voice, the echo of the old note does not come.</p>
 </section>
 
 <section id="en-controls">
@@ -299,6 +308,9 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <tr><th scope="row"><b>Diffusion</b><span>0–4</span></th><td data-h="Process in the ring">This control changes the speeds at random. It erases the order.</td><td data-h="Effect on the sound">More diffusion makes the tone shorter and the echo weaker.</td></tr>
 <tr><th scope="row"><b>Drift rate</b><span>−1 to 2</span></th><td data-h="Process in the ring">This control sets the rate of the drift. At a negative value, the drift goes backward.</td><td data-h="Effect on the sound">A higher rate makes the tone shorter.</td></tr>
 <tr><th scope="row"><b>Hold strength</b><span>0–100 %</span></th><td data-h="Process in the ring">This control slows the drift while you hold a pad. In a melody, it slows the drift for the length of each note.</td><td data-h="Effect on the sound">The tone stays longer.</td></tr>
+<tr><th scope="row"><b>Echo strength</b><span>0–200 %</span></th><td data-h="Process in the ring">This control sets the strength of the second kick. 0 % switches it off. At 100 %, the first echo is strongest, for each echo time.</td><td data-h="Effect on the sound">The tone returns after the decay. Above 100 %, the echo has a different colour and divides into several echoes.</td></tr>
+<tr><th scope="row"><b>Echo time</b><span>0.1–2 s</span></th><td data-h="Process in the ring">This control sets the time <var>T</var> between the two kicks.</td><td data-h="Effect on the sound">With a longer time, the tone returns later.</td></tr>
+<tr><th scope="row"><b>Echo number</b><span>2–6</span></th><td data-h="Process in the ring">The second kick has the number of the first kick, multiplied by this value <var>n</var>.</td><td data-h="Effect on the sound">The echo comes <var>T</var>/(<var>n</var> − 1) after the second kick. With a larger number, it sounds higher.</td></tr>
 <!--if Partial shift--><tr><th scope="row"><b>Partial shift</b><span>0–100 %</span></th><td data-h="Process in the ring">Each wave of the density turns at its own rate.</td><td data-h="Effect on the sound">This control moves the partials from the harmonic series to the partials of a body.</td></tr><!--end-->
 <tr><th scope="row"><b>Pickup width</b><span>0.2–12°</span></th><td data-h="Process in the ring">This control sets the width of the pickup.</td><td data-h="Effect on the sound">A wide pickup reads fewer high partials.</td></tr>
 <tr><th scope="row"><b>Output level</b><span>0–100 %</span></th><td data-h="Process in the ring">This control changes nothing in the ring.</td><td data-h="Effect on the sound">This control sets the loudness.</td></tr>
@@ -391,6 +403,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <section id="en-try">
 <h2>Try it</h2>
 <p>The list next to <b>Start</b> contains the patterns.</p>
+<h3>Echo in each note with Second wave</h3>
+<ol class="try"><li>Select the pattern <b>Second wave</b>. Each tone decays and returns.</li><li>Set <b>Echo strength</b> to 0 %. The return is gone.</li><li>Set <b>Echo strength</b> to 100 % again and <b>Echo number</b> to 3. The echo comes earlier and sounds higher.</li></ol>
 <h3>Echo with Quiet trigger</h3>
 <ol class="try"><li>Select the pattern <b>Quiet trigger</b>.</li><li>Press <b>Start</b> if the pattern does not play.</li><li>Listen to the tone after the second kick. This tone contains the echo.</li><li>Set <b>Diffusion</b> to the highest value. The echo becomes weaker.</li></ol>
 <!--if Split rings--><h3>Groups with Split rings</h3>

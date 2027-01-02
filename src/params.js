@@ -8,6 +8,9 @@ export function PARAMS(){const TAU=Math.PI*2,pc=v=>Math.round(v*100)+' %';
     ['forget','Diffusion','D',0,2,v=>(v*v).toFixed(2),0,0,v=>v**2],
     ['flow','Drift rate','α',-1,2,v=>v.toFixed(2)+' ×',0,1,v=>v],
     ['halt','Hold strength','',0,1,pc,0,.9,v=>v],
+    ['echo','Echo strength','',0,2,pc,0,0,v=>v],
+    ['etime','Echo time','T',.1,2,v=>v.toFixed(2)+' s',1,.5,v=>v],
+    ['ek','Echo number','',2,6,v=>v.toFixed(0),0,2,v=>v],
     ['str','Partial shift','',0,1,pc,0,0,v=>v],
     ['pick','Pickup width','w',.2,12,v=>v.toFixed(1)+'°',1,1.1,v=>v/57.2958],
     ['vol','Output level','',0,1,pc,0,.8,v=>v]];
