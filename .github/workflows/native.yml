@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # a new run waits until the last one has ended
 
 env:
   VST3SDK: v3.8.0_build_66
@@ -37,15 +37,29 @@ jobs:
         run: cmake -S native -B build -A x64
       - name: Build
         run: cmake --build build --config Release --parallel
+      - name: Installer, folders for the download
+        run: |
+          MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Qp '/DBuild=..\..\build' 'native\installer\PhaseEchoSynth.iss'
+          mkdir -p out/vst3 out/exe out/setup
+          cp -r build/PhaseEchoSynth_artefacts/Release/VST3/PhaseEchoSynth.vst3 out/vst3/
+          cp build/PhaseEchoSynth_artefacts/Release/Standalone/PhaseEchoSynth.exe out/exe/
+          cp native/installer/Output/PhaseEchoSynth-Setup.exe out/setup/
+          for d in vst3 exe setup; do cp native/THIRD-PARTY-LICENSES.txt native/LICENSES.md out/$d/; done
+          ls -lR out
       - uses: actions/upload-artifact@v7
         with:
           name: PhaseEchoSynth-VST3
-          path: build/PhaseEchoSynth_artefacts/Release/VST3
+          path: out/vst3
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: PhaseEchoSynth-EXE
-          path: build/PhaseEchoSynth_artefacts/Release/Standalone/PhaseEchoSynth.exe
+          path: out/exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PhaseEchoSynth-Setup
+          path: out/setup
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
@@ -97,6 +111,13 @@ jobs:
           $env:PES_PICTURE = "powershell -NoProfile -ExecutionPolicy Bypass -File $PWD\native\check\picture.ps1 -Picture $PWD\pictures\plugin-%s.png"
           check/pes-check-window.exe
           exit $LASTEXITCODE
+      - uses: actions/download-artifact@v7
+        with:
+          name: PhaseEchoSynth-Setup
+          path: setup
+      - name: Installer puts both in, the program starts, the uninstaller takes both out
+        shell: pwsh
+        run: native/check/installer.ps1 -Setup setup/PhaseEchoSynth-Setup.exe -Picture "$PWD/pictures/installed.png"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

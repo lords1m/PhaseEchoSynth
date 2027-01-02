@@ -7,6 +7,8 @@ Four designs for the Nachhall-Ring synthesizer (phase echo synthesis). The 3D sc
 - `npm run build`: writes `dist/index.html` (one file, no server necessary) and `dist/info.html` (info page)
 - `npm test`: tests of the sound engine, the modulation, the effects and the presets
 
+The synthesizer is also a VST3 instrument and a program for Windows, in C++ with the same user interface: [native/README.md](native/README.md).
+
 ## Controls and picture
 
 Each control changes the part of the scene that does the same function.
@@ -179,8 +181,10 @@ After that, each push to `main` builds and updates the page. Add `#glass`, `#acc
 | `src/midi.js` | Reader for MIDI files |
 | `src/main.js`, `src/style.css` | 2D controls |
 | `src/modui.js` | Panel for modulation and effects, display at the controls |
+| `src/native.js` | Connection to the C++ engine when the page runs in the plugin |
 | `src/info.html` | Info page in German and English |
 | `test/`, `scripts/reference.mjs` | Tests. `test/reference.json` is the sound of the engine without connections and without effects |
+| `native/` | VST3 instrument and program for Windows |
 | `scripts/bench.mjs` | Time of the audio calculation |
 
 Sources: light and textures from Poly Haven (CC0): studio_small_03, small_hangar_01, brown_photostudio_02, black_walnut_veneer_01, concrete_floor_worn_001, blue_metal_plate. Planet map: NASA/JPL/Space Science Institute, PIA07782. Moon map: NASA Scientific Visualization Studio (LROC). 3D library: three.js (MIT). Fonts: Archivo, Barlow Semi Condensed, Jost, Outfit (SIL Open Font License 1.1).

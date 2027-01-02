@@ -95,6 +95,12 @@ if(NOT MSVC)
   target_link_libraries(PhaseEchoSynth PUBLIC pes_flags)
 endif()
 
+# the licences of the libraries go with the plugin
+set(VST3_RESOURCES "$<TARGET_FILE_DIR:PhaseEchoSynth_VST3>/../Resources")
+add_custom_command(TARGET PhaseEchoSynth_VST3 POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${VST3_RESOURCES}
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/THIRD-PARTY-LICENSES.txt ${CMAKE_CURRENT_SOURCE_DIR}/LICENSES.md ${VST3_RESOURCES} VERBATIM)
+
 foreach(name plugin window)
   add_executable(pes-check-${name} check/${name}.cpp)
   target_link_libraries(pes-check-${name} PRIVATE PhaseEchoSynth pes_engine juce::juce_audio_utils juce::juce_gui_extra)
