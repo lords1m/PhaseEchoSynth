@@ -40,6 +40,8 @@ public:
   // free data of the user interface that the project keeps (design, name of the preset)
   pes::Json ui() const;
   void setUi(const pes::Json&);
+  juce::Point<int> size() const { const juce::ScopedLock l(data_); return size_; } // of the window, 0 = normal
+  void setSize(juce::Point<int> s) { const juce::ScopedLock l(data_); size_ = s; }
   bool standalone() const { return wrapperType == wrapperType_Standalone; }
   // the user interface writes, the audio thread reads
   void command(const pes::Command& c) { commands_.push(c); }
@@ -57,6 +59,7 @@ private:
   std::array<Parameter*, pes::NPAR> par_{};
   juce::CriticalSection data_, swap_; // data_: preset_, song_, ui_, patches. swap_: a new instrument (prepareToPlay)
   pes::Json preset_, songJson_, ui_;
+  juce::Point<int> size_;
   std::shared_ptr<const pes::Song> song_;
   std::atomic<uint32_t> rev_{1};
   // patches: the audio thread says which ones it uses, all others are deleted by the thread that makes a new one

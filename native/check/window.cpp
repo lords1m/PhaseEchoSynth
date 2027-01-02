@@ -1,0 +1,212 @@
+// Test of the window with a simple host: the page in the WebView, the bridge and the instrument together.
+// PES_PRESETS: folder for the presets, so that the test does not touch yours. PES_PICTURE: command that saves a picture of the screen, %s = name of the file.
+#include "check.h"
+#include "../plugin/Processor.h"
+#include <cmath>
+#include <iostream>
+#include <juce_gui_extra/juce_gui_extra.h>
+#include <thread>
+using namespace pes;
+
+static std::string picture(const char* name) {
+  const auto c = juce::SystemStats::getEnvironmentVariable("PES_PICTURE", {});
+  if (c.isNotEmpty() && std::system(c.replace("%s", name).toRawUTF8())) return "no picture";
+  return {};
+}
+template <class F> static auto onMain(F&& f) { // the test has a thread of its own
+  using R = decltype(f());
+  std::optional<R> r;
+  juce::WaitableEvent done;
+  juce::MessageManager::callAsync([&] { r = f(); done.signal(); });
+  done.wait(-1);
+  return *r;
+}
+struct Head final : juce::AudioPlayHead { PositionInfo p; juce::Optional<PositionInfo> getPosition() const override { return p; } };
+struct Host : juce::AudioProcessorListener {
+  std::unique_ptr<Processor> p;
+  std::unique_ptr<juce::AudioProcessorEditor> e;
+  std::unique_ptr<juce::DocumentWindow> w;
+  Head head;
+  std::atomic<bool> stop{false}, play{false};
+  std::atomic<double> bpm{120}, level{0}, longest{0};
+  std::atomic<int> begins{0}, ends{0}, values{0};
+  juce::CriticalSection lock;
+  std::vector<juce::MidiMessage> midi;
+  std::thread audio;
+  Host() {
+    onMain([&] { juce::AudioProcessor::setTypeOfNextNewPlugin(juce::AudioProcessor::wrapperType_VST3); p = std::make_unique<Processor>(); juce::AudioProcessor::setTypeOfNextNewPlugin(juce::AudioProcessor::wrapperType_Undefined); p->setPlayHead(&head); p->addListener(this); p->setRateAndBufferSizeDetails(48000, 256); p->prepareToPlay(48000, 256); return 0; });
+    audio = std::thread([this] {
+      juce::AudioBuffer<float> b(2, 256);
+      auto next = std::chrono::steady_clock::now();
+      double ppq = 0;
+      while (!stop) {
+        juce::MidiBuffer m;
+        { const juce::ScopedLock l(lock); for (auto& x : midi) m.addEvent(x, 0); midi.clear(); }
+        if (!play) ppq = 0;
+        head.p.setIsPlaying(play); head.p.setBpm(bpm.load()); head.p.setPpqPosition(ppq);
+        const auto a = std::chrono::steady_clock::now();
+        p->processBlock(b, m);
+        longest = std::max(longest.load(), std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count());
+        level = std::max((double) b.getMagnitude(0, 256), level * .97);
+        ppq += 256 / 48000. * bpm / 60;
+        next += std::chrono::microseconds(5333);
+        std::this_thread::sleep_until(next);
+      }
+    });
+  }
+  ~Host() override { stop = true; audio.join(); onMain([&] { close(); p->removeListener(this); p = nullptr; return 0; }); }
+  void open() {
+    onMain([&] {
+      e.reset(p->createEditorAndMakeActive());
+      w = std::make_unique<juce::DocumentWindow>("Test", juce::Colours::black, 0);
+      w->setUsingNativeTitleBar(true); w->setContentNonOwned(e.get(), true); w->setTopLeftPosition(0, 0); w->setVisible(true); w->toFront(true);
+      return 0;
+    });
+  }
+  int close() { if (w) w->clearContentComponent(); w = nullptr; if (e) p->editorBeingDeleted(e.get()); e = nullptr; return 0; }
+  void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override { values++; }
+  void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails&) override {}
+  void audioProcessorParameterChangeGestureBegin(juce::AudioProcessor*, int) override { begins++; }
+  void audioProcessorParameterChangeGestureEnd(juce::AudioProcessor*, int) override { ends++; }
+  void note(int n, bool on) { const juce::ScopedLock l(lock); midi.push_back(on ? juce::MidiMessage::noteOn(1, n, (juce::uint8) 110) : juce::MidiMessage::noteOff(1, n)); }
+  // value of a JavaScript expression in the page, as text
+  std::string js(const std::string& code) {
+    auto r = std::make_shared<std::pair<juce::WaitableEvent, std::string>>();
+    const bool sent = onMain([&] {
+      juce::WebBrowserComponent* page = nullptr;
+      for (auto* c : e->getChildren()) if (auto* x = dynamic_cast<juce::WebBrowserComponent*>(c)) page = x;
+      if (!page) return false;
+      page->evaluateJavascript("String((()=>{try{return " + juce::String::fromUTF8(code.c_str()) + "}catch(e){return 'error: '+e}})())", [r](const juce::WebBrowserComponent::EvaluationResult& v) { r->second = v.getResult() ? v.getResult()->toString().toStdString() : "no result"; r->first.signal(); });
+      return true;
+    });
+    if (!sent) return "no WebView";
+    return r->first.wait(3000) ? r->second : "no answer";
+  }
+  bool until(const std::string& code, const std::string& want = "true", int ms = 6000) {
+    std::string v;
+    const auto t0 = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(ms)) { v = js(code); if (v == want) return true; std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+    std::cout << "    " << code << " is " << v << ", not " << want << std::endl;
+    return false;
+  }
+  bool becomes(const std::function<bool()>& f, int ms = 4000) { for (int t = 0; t < ms; t += 20) { if (f()) return true; std::this_thread::sleep_for(std::chrono::milliseconds(20)); } return false; }
+};
+static const std::string TEMPTEXT = "document.querySelector('#c-temp output').textContent";
+
+static void start(Host& h) { h.open(); EXPECT(h.until("!!document.getElementById('grip')", "true", 25000)); } // the page has the data of the instrument
+static void choose(Host& h, const char* v) { h.js(std::string("(()=>{const e=document.getElementById('preset');e.value='") + v + "';e.dispatchEvent(new Event('change'))})()"); }
+static void rust(Host& h) { // pattern with modulation and effects: data that are not parameters
+  choose(h, "15");
+  EXPECT(h.becomes([&] { const auto o = h.p->preset(); return o["fx"]["dType"].str() == "fold" && o["mod"]["con"].size() == 3 && o["form"].str() == "saw"; }));
+  EXPECT(h.becomes([&] { return std::fabs(h.p->par(parOf("fCut")).value() - 420) < 1e-6; }));
+  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+}
+TEST("controls: automation in both directions, notes, steps with the host") {
+  Host h;
+  start(h);
+  EXPECT(h.js("document.getElementById('play').textContent") == "Steps off");
+  // host → page
+  onMain([&] { h.p->par(P_TEMP).setValueNotifyingHost(.9f); return 0; });
+  EXPECT(h.until(TEMPTEXT, parText(P_TEMP, h.p->par(P_TEMP).value())));
+  // page → host, with the marks for the automation
+  const int b0 = h.begins;
+  const double v0 = h.p->par(P_PICK).value();
+  h.js("document.getElementById('c-pick').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}))");
+  EXPECT(h.becomes([&] { return h.p->par(P_PICK).value() > v0; }));
+  EXPECT(h.becomes([&] { return h.begins == b0 + 1 && h.ends == h.begins; }));
+  EXPECT(h.js("document.querySelector('#c-pick output').textContent") == parText(P_PICK, h.p->par(P_PICK).value()));
+  // a pattern: its data come to the instrument, and the sequencer stays off
+  choose(h, "1");
+  EXPECT(h.becomes([&] { return h.p->preset()["bpm"].num() == 125; }));
+  EXPECT(h.becomes([&] { return std::fabs(h.p->par(P_TEMP).value() - 2.2) < 1e-9; }));
+  EXPECT(h.p->preset()["steps"][0]["a"].num() == 9 && h.p->preset()["root"].num() == 36 && h.p->par(PAR_SEQ).value() == 0);
+  // note: sound, and the picture shows this note
+  EXPECT(h.level < 1e-3);
+  h.note(69, true);
+  EXPECT(h.becomes([&] { return h.level > .02; }));
+  EXPECT(h.until("document.getElementById('state').textContent", "sound"));
+  h.note(69, false);
+  EXPECT(h.until("document.getElementById('state').textContent!=='sound'", "true", 9000));
+  // steps with the transport of the host
+  h.js("document.getElementById('play').click()");
+  EXPECT(h.becomes([&] { return h.p->par(PAR_SEQ).value() == 1; }));
+  EXPECT(h.until("document.getElementById('play').textContent", "Steps on"));
+  EXPECT(h.level < .02);
+  h.play = true;
+  EXPECT(h.until("!!document.querySelector('.st.now')"));
+  EXPECT(h.until("+document.getElementById('bpm').value", "120"));
+  h.bpm = 90;
+  EXPECT(h.until("+document.getElementById('bpm').value", "90"));
+  // the automation switches the steps off
+  onMain([&] { h.p->par(PAR_SEQ).setValueNotifyingHost(0); return 0; });
+  EXPECT(h.until("document.getElementById('play').textContent", "Steps off"));
+  h.play = false;
+  std::printf("    longest block %.2f ms of 5.33 ms\n", h.longest.load());
+}
+TEST("presets: file of the user") {
+  Host h;
+  start(h);
+  rust(h);
+  // own preset → file, in the format of the web version
+  h.js("(()=>{document.getElementById('lib').click();document.getElementById('lbname').value='Test \\u00e4 \\ud83d\\ude00';document.getElementById('lbform').requestSubmit();document.getElementById('lb').close()})()");
+  const auto file = juce::File(juce::SystemStats::getEnvironmentVariable("PES_PRESETS", {})).getChildFile("phase-echo-presets.json");
+  EXPECT(h.becomes([&] { return file.existsAsFile() && file.loadFileAsString().contains(juce::String::fromUTF8("Test ä \xf0\x9f\x98\x80\"")); }));
+  {
+    const Json l = Json::parse(file.loadFileAsString().toStdString());
+    EXPECT(l["app"].str() == "PhaseEchoSynth" && l["presets"].size() == 1);
+    const Json p = cleanPreset(l["presets"][0]), q = h.p->preset();
+    for (const char* k : {"set", "mod", "fx", "steps", "form", "mask", "kind", "root", "bpm"}) EXPECT_MSG(p[k] == q[k], k + (": " + p[k].write()) + "\n" + q[k].write());
+  }
+  // another program changes the file
+  file.replaceWithText(file.loadFileAsString().replace("Test ", "Other "));
+  EXPECT(h.until("[...document.querySelectorAll('#mine option')].some(o=>o.textContent==='Other \\u00e4 \\ud83d\\ude00')"));
+}
+TEST("designs: pictures, close and open, project of the host") {
+  Host h;
+  start(h);
+  rust(h);
+  juce::MemoryBlock state;
+  onMain([&] { h.p->getStateInformation(state); return 0; });
+  // four designs
+  for (const char* d : {"accel", "orbit", "pins", "glass"}) {
+    h.js(std::string("document.querySelector('[data-go=") + d + "]').click()");
+    EXPECT(h.until("document.body.dataset.d", d)); EXPECT(h.until("!!document.querySelector('#c-temp output')"));
+    h.note(57, true);
+    std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+    EXPECT(picture(d).empty());
+    h.note(57, false);
+  }
+  // information page and back
+  h.js("document.querySelector('[data-go=orbit]').click()");
+  h.js("document.getElementById('info').click()");
+  EXPECT(h.until("!!document.getElementById('back')", "true", 9000));
+  h.js("document.getElementById('back').click()");
+  EXPECT(h.until("!!document.getElementById('grip')&&document.body.dataset.d", "orbit", 15000));
+  // close and open: the window has the same design. Then the host opens a project
+  onMain([&] { return h.close(); });
+  h.open();
+  EXPECT(h.until("!!document.getElementById('grip')&&document.body.dataset.d", "orbit", 25000));
+  onMain([&] { h.p->par(P_TEMP).put(.5); h.p->setStateInformation(state.getData(), (int) state.getSize()); return 0; });
+  EXPECT(h.until(TEMPTEXT, "0.30 Hz"));
+  EXPECT(h.until("document.body.dataset.d", "glass"));
+  EXPECT(h.js("document.getElementById('preset').selectedOptions[0].textContent") == "Rust drive");
+  juce::MemoryBlock again;
+  std::this_thread::sleep_for(std::chrono::milliseconds(700));
+  onMain([&] { h.p->getStateInformation(again); return 0; });
+  EXPECT_MSG(state == again, state.toString().toStdString() + "\n" + again.toString().toStdString()); // the page changes nothing by itself
+}
+#if JUCE_LINUX
+extern "C" int juce_gtkWebkitMain(int argc, const char* const* argv); // the WebView runs in a second process of this program
+#endif
+int main(int argc, char** argv) {
+#if JUCE_LINUX
+  if (argc >= 2 && std::string(argv[1]) == "--juce-gtkwebkitfork-child") return juce_gtkWebkitMain(argc, argv);
+  juce::JUCEApplicationBase::createInstance = []() -> juce::JUCEApplicationBase* { return nullptr; }; // JUCE starts the second process only for a program of its own
+#endif
+  const juce::ScopedJuceInitialiser_GUI gui;
+  int result = 1;
+  std::thread t([&] { result = check::run(argc, argv); juce::MessageManager::getInstance()->stopDispatchLoop(); });
+  juce::MessageManager::getInstance()->runDispatchLoop();
+  t.join();
+  return result;
+}

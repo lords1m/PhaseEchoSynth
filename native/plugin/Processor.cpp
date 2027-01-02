@@ -13,8 +13,9 @@ Processor::Processor() : AudioProcessor(BusesProperties().withOutput("Output", j
     (i < NP ? sound : i < T_RATE1 ? note : i < T_FX ? mod : i < ND ? fx : i < PAR_SEQ ? mod : set)->addChild(std::move(p));
   }
   for (auto* g : {&sound, &note, &mod, &fx, &set}) addParameterGroup(std::move(*g));
-  preset_ = emptyPreset();
-  ui_ = Json::object();
+  // a new instance has the first pattern of the web version: its steps, and the normal values of the controls
+  preset_ = cleanPreset(Json::parse(R"({"set":{},"steps":[{"k":1,"a":3},null,null,{"k":7,"a":0.9}]})"));
+  ui_ = Json::parse(R"({"preset":"0"})");
   midi_.reserve(1 << 14);
   setLatencySamples(Synth::leadFor(48000) + SUB / 2); // for hosts that ask before prepareToPlay()
   publish();
@@ -155,6 +156,7 @@ void Processor::getStateInformation(juce::MemoryBlock& out) {
   // parameters that the presets do not have
   for (int i = 0; i < NPAR; i++) if (i == P_VOL || (i >= T_FORCE && i <= T_WIDTH) || i >= PAR_SEQ) more.set(parInfo(i).id, par(i).value());
   o.set("host", more); o.set("song", song()); o.set("ui", ui());
+  if (const auto s = size(); s.x) { Json w = Json::array(); w.push(s.x); w.push(s.y); o.set("size", w); }
   const std::string t = o.write();
   out.replaceAll(t.data(), t.size());
 }
@@ -164,7 +166,9 @@ void Processor::setStateInformation(const void* data, int size) {
   const Json o = Json::parse(std::string((const char*) data, (size_t) size), &ok);
   if (!ok || o["app"].str() != "PhaseEchoSynth" || cleanPreset(o["preset"]).isNull()) return;
   for (int i = 0; i < NPAR; i++) if (i == P_VOL || (i >= T_FORCE && i <= T_WIDTH) || i >= PAR_SEQ) { const double v = o["host"][parInfo(i).id.c_str()].num(parInfo(i).def); par(i).put(std::isfinite(v) ? v : parInfo(i).def); }
+  if (standalone()) par(PAR_SEQ).put(0); // the program starts silent
   setUi(o["ui"]);
+  if (o["size"].size() == 2) setSize({(int) o["size"][(size_t) 0].num(), (int) o["size"][(size_t) 1].num()});
   setPreset(o["preset"], o["song"], true, false);
   updateHostDisplay(ChangeDetails().withParameterInfoChanged(true));
 }

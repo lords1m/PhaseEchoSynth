@@ -1,7 +1,7 @@
 // Sound engine and exact particle state. All four designs use this module.
 import {CFG,makeKernel,makePlayer} from './engine.js';
 import {contour,ratios,body} from './shapes.js';
-import {PARAMS,P,v0} from './params.js';import {REG,makeMods,emptyMod,DST} from './mod.js';import {makeFx,emptyFx,fxVals,delayTime} from './fx.js';
+import {PARAMS,P,v0} from './params.js';import {REG,makeMods,emptyMod,DST} from './mod.js';import {makeFx,emptyFx,fxVals,delayTime} from './fx.js';import {NATIVE,tempo} from './native.js';
 export const TAU=Math.PI*2,{J,D,VH}=CFG(),NP=30000;
 const src0=f=>`const ${f.name}=${f};`; // keeps the name after the build
 export const DEF=Object.fromEntries(P.map(p=>[p[0],p[7]]));
@@ -17,12 +17,12 @@ let BT=null,bk='';const bodyOf=()=>{if(!S.mod.con.some(c=>c.dst==='str'))return 
 // partials at this moment: ratios r_h, null = harmonic
 const RV=new Float64Array(VH+1);export const now=()=>{const B=r.mod?.u&&r.mod.u[SI]!=null&&bodyOf();if(!B)return part()?.r;for(let h=1;h<=VH;h++)RV[h]=h*Math.exp(V.str*B[h]);return RV},SI=DST.findIndex(d=>d.id==='str');
 // ui: positions of the controls, for the modulation
-const pars=()=>({...Object.fromEntries(P.map(p=>[p[0],p[8](S[p[0]])])),part:part(),body:bodyOf(),mod:S.mod,ui:{...S.fx,eTime:delayTime(S.fx,S.bpm),...Object.fromEntries(P.map(p=>[p[0],S[p[0]]]))},fx:fxVals(S.fx,S.bpm),bpm:S.bpm,lor:S.lor,width:S.width,breath:S.breath,lift:S.lift,rep:1,keep:1,form:S.form&&{id:S.form.id,t:S.form.t,hold:S.form.hold},mask:S.mask&&{id:S.mask.id,g:S.mask.g}});
+const pars=()=>({...Object.fromEntries(P.map(p=>[p[0],p[8](S[p[0]])])),part:part(),body:bodyOf(),mod:S.mod,ui:{...S.fx,eTime:delayTime(S.fx,tempo(S)),...Object.fromEntries(P.map(p=>[p[0],S[p[0]]]))},fx:fxVals(S.fx,tempo(S)),bpm:tempo(S),lor:S.lor,width:S.width,breath:S.breath,lift:S.lift,rep:1,keep:1,form:S.form&&{id:S.form.id,t:S.form.t,hold:S.form.hold},mask:S.mask&&{id:S.mask.id,g:S.mask.g}});
 // shapes: curves for the particles, contour of the pickup for the picture
 const WV=new Map();export const mk={v:new Float32Array(360),rev:0};let mw='';const cont=()=>{const w=V.pick===S.pick?S.pick:Math.exp(Math.round(Math.log(V.pick)*30)/30),k=(S.mask?S.mask.id:0)+'/'+w;if(k===mw)return;mw=k;contour(S.mask,w/57.2958,mk.v);mk.rev++};
 export function shape(kind,o){S[kind]=o;if(kind==='form'&&o)WV.set(o.id,o.w);push();changed(kind)}
 export const r={th:new Float32Array(NP),p:new Float32Array(NP),vw:new Map(),ks:[],s:0,al:1,t:0,f:130.8,id:'',rng:25,rev:0,on:0,ring:-1,t0:0,f0:0,out:0,peak:0,rot:0,adv:0,rate:.5,sig:3.5,held:0,lev:0,db:-60,am:new Float32Array(VH+1),ph:new Float64Array(VH+1),e:null,oe:null,U:0,src:'P',mod:null,n1:new Float32Array(NP),n2:new Float32Array(NP)};
-export const bus={step:()=>{},note:()=>{},say:()=>{}};
+export const bus={step:()=>{},note:()=>{},say:()=>{},data:()=>({})}; // data: the sound in the format of the presets, for the engine in C++
 // speed distribution (Gauss and Lorentz convolved), peak 1
 const LU=new Map();
 function lut(sig,gam,gr){const key=sig.toFixed(4)+gam.toFixed(4)+(gr||'');if(LU.has(key))return LU.get(key);const n=2048,pm=gam?Math.max(6*sig,60*gam):6*sig,G=new Float32Array(n),gs=(n-1)/pm;
@@ -51,7 +51,7 @@ let ctx,node,main,boot,carry=0,next=0,hush=0,until=0;const pads=new Set();
 // Each event of 'A' has its time in the sound and waits here until the loudspeaker plays that time.
 const Q0=[];let clk=null; // clk: performance.now() at the loudspeaker = time in the sound + clk
 const late=()=>{const o=ctx.outputLatency;return Math.min(1e3,((o>0?o:0)+(ctx.baseLatency||0)||.03)*1e3)};
-const clock=()=>{const c=performance.now()-ctx.currentTime*1e3+late();clk=clk===null||Math.abs(c-clk)>60?c:clk+(c-clk)*.05};
+const clock=()=>sound(performance.now()-ctx.currentTime*1e3+late()),sound=c=>{clk=clk===null||Math.abs(c-clk)>60?c:clk+(c-clk)*.05};
 function queue(c,run){const o={c:c*1e3,run};let i=Q0.length;while(i&&Q0[i-1].c>o.c)i--;Q0.splice(i,0,o);if(document.hidden)hear(performance.now())}
 function hear(t){while(Q0.length&&Q0[0].c+clk<=t){const o=Q0.shift();o.run(o.c+clk)}}
 const heard=(c,e)=>{if(clk===null)clock();queue(c+(e.at||0)/ctx.sampleRate,t=>ev('A',e,t))},heardState=(c,st)=>{clock();queue(c,t=>sync('A',st,t))};
@@ -69,7 +69,7 @@ function see(src,n,g,hit){const e=g.e,go=r.on&&r.ring===n,keep=go?e.keep:0,D2=V.
   if(r.vw.has(r.id)){r.old=r.vw.get(r.id);r.oe=r.e}r.e=e;r.ring=n;r.id=g.view;r.ks=g.ks;r.t0=g.t;r.f0=e.f;if(hit){r.s=0;r.al=V.flow;r.t=g.t;r.f=e.f}r.on=1;r.rev++;r.sig=e.sig+e.gam;r.U=e.u?e.u[e.u.length-1]:0;if(e.wipe||!hit){r.adv=0;r.ph.fill(0)}
   // the speed scale follows the force, so that a larger speed spread is a wider band
   r.to=8+r.ks.reduce((a,x)=>a+x.A,0)*.95+1.3*r.sig+r.U}
-function sync(src,st,t){if(src==='A'){r.out=st.lvl;if(st.lvl>.0015||st.fx||st.rings.some(o=>o.wait))until=Math.max(until,t+300)}if(src!==r.src)return;const sh=st.rings.find(o=>o.n===r.ring);r.mod=sh&&r.on?sh.m:st.m;
+function sync(src,st,t){if(src==='A'){r.out=st.lvl;if(st.lvl>.0015||st.fx||st.rings.some(o=>o.wait))until=Math.max(until,t+(NATIVE?900:300))}if(src!==r.src)return;const sh=st.rings.find(o=>o.n===r.ring);r.mod=sh&&r.on?sh.m:st.m;
   // when the note in the scene is over, show the loudest note that you still hear
   const now=st.rings.find(o=>o.n===r.ring);let b=now;for(const o of st.rings)if(RG[src].has(o.n)&&(!b||o.lv>b.lv))b=o;if(b&&b!==now&&b.lv>.05&&b.lv>20*(now?now.lv:0)&&t-r.t0>120)see(src,b.n,RG[src].get(b.n),0);
   for(const o of st.rings)if(o.n===r.ring){r.s=o.s;r.al=o.al;r.held=o.held;r.t=t;r.f=o.f}}
@@ -80,9 +80,21 @@ function kernel(src,toP){let w,k;const local=()=>{w=null;k=makeKernel((z,m)=>set
 const code0=src0(CFG)+src0(makeKernel)+`let out=null;const k=${makeKernel.name}((z,m,t)=>z==='player'&&out?out.postMessage(m,t):postMessage({z,m},t));onmessage=e=>{const d=e.data;if(d.port){out=d.port;out.onmessage=e=>k.msg(e.data)}else k.msg(d.job)}`;
 // the preview has no effects: it gets no makeFx
 let pv;const pk=kernel('P',m=>pv.msg(m));pv=makePlayer(24000,pk.job,e=>ev('P',e,performance.now()));
-export const send=m=>node?node.port.postMessage(m):main?.msg(m);
-export const push=()=>{send({set:pars()});pv.msg({set:pars()})};
-export function audio(){if(ctx){if(ctx.state!=='running')ctx.resume();return boot}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return Promise.reject();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+export const send=m=>NATIVE?toNative(m):node?node.port.postMessage(m):main?.msg(m);
+export const push=()=>{if(NATIVE)NATIVE.sync(S,bus.data());else send({set:pars()});pv.msg({set:pars()})};
+/* ---- the engine in C++ instead of Web Audio ---- */
+// pitch, steps and controls are in the data that push() sends; only the pads are messages
+function toNative(m){if(m.hit)NATIVE.emit('hit',{k:m.hit.k,a:m.hit.a,hold:m.hit.hold});else if(m.off!=null)NATIVE.emit('off')}
+if(NATIVE){
+  // kernel for the picture: it gets the kicks of the sound, the tables for the player come back into it
+  let K,time=0;const fresh=()=>{K?.w?.terminate();K=kernel('A',m=>K.job({free:m.buf},[m.buf.buffer]));for(const k of r.vw.keys())if(k[0]==='A')r.vw.delete(k);for(const k of gone)if(k[0]==='A')gone.delete(k);Q0.length=0;clk=null;ev('A',{panic:1},0)};fresh();
+  // m: events and the state at the time t [s] of the sound. lat: time from there to the loudspeaker [s]
+  NATIVE.on.live=m=>{if(m.lost||m.t<time)fresh();time=m.t;NATIVE.runs=m.runs;if(NATIVE.bpm!==m.bpm){NATIVE.bpm=m.bpm;bus.tempo?.()}
+    const c=performance.now()-(m.t-m.lat)*1e3;sound(c);const form=S.form;
+    for(const e of m.ev){if(e.job){const j=e.job;K.job({...j,w:0,raw:!!j.raw,mute:!!j.mute,wave:j.sine||!form?null:form.t,u:j.u||null})}else if(e.undo!=null)K.job({undo:e.undo});
+      else queue(e.at,t=>ev('A',e.kick!=null?{...e,form:e.sine||!form?undefined:form.id}:e,t))}
+    if(m.st)queue(m.t,t=>sync('A',m.st,t))}}
+export function audio(){if(NATIVE)return Promise.resolve();if(ctx){if(ctx.state!=='running')ctx.resume();return boot}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return Promise.reject();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   ctx=new AC({latencyHint:'interactive'});ctx.resume();const K=kernel('A',m=>main?.msg(m));return boot=(async()=>{try{if(!K.w)throw 0;
     const code=src0(CFG)+src0(PARAMS)+src0(REG)+src0(makeMods)+src0(makeFx)+src0(makePlayer)+`registerProcessor('ring',class extends AudioWorkletProcessor{constructor(){super();const P=this.port;let W;this.p=${makePlayer.name}(sampleRate,(m,t)=>W.postMessage(m,t||[]),e=>P.postMessage({ev:e,t:currentTime}),${makeFx.name}(sampleRate));this.c=0;P.onmessage=e=>{const d=e.data;if(d.port){W=d.port;W.onmessage=e=>this.p.msg(e.data)}else this.p.msg(d)}}process(i,o){const[L,Q]=o[0];this.p.render(L,Q||new Float32Array(L.length));if(++this.c%6==0)this.port.postMessage({st:this.p.state(),t:currentTime+L.length/sampleRate});return true}})`;
     await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));const n=new AudioWorkletNode(ctx,'ring',{numberOfInputs:0,outputChannelCount:[2]}),c=new MessageChannel();K.w.postMessage({port:c.port1},[c.port1]);n.port.postMessage({port:c.port2},[c.port2]);n.port.onmessage=e=>e.data.ev?heard(e.data.t,e.data.ev):heardState(e.data.t,e.data.st);n.connect(ctx.destination);node=n}
@@ -91,18 +103,20 @@ export let playing=0;
 export const seqMsg=()=>playing?{f:mf(S.root),len:15/S.bpm,steps:S.steps.map(q=>q&&{k:q.k,a:q.a})}:null;
 // melody from a MIDI file; the pitch control moves it in semitones from C3
 const songMsg=()=>playing&&S.song?{id:S.song.id,sp:S.bpm/60,len:S.song.len,ev:S.song.ev.map(e=>({...e,f:mf(e.n+S.root-48)}))}:null;
-export const cue=()=>send({seq:S.song?null:seqMsg(),song:songMsg()});
+export const cue=()=>NATIVE?(push(),NATIVE.emit('par',{par:{seq:playing?1:0}})):send({seq:S.song?null:seqMsg(),song:songMsg()});
+// the switch of the sequencer came from the host
+export const setPlaying=v=>{playing=v};
 export async function run(v){if(v)try{await audio()}catch{return}playing=v;cue()}
-export async function kick(k,a,hold){pads.add(1);try{await audio()}catch{return}until=Math.max(until,performance.now()+500+late());send({hit:{ring:0,f:mf(S.root),k,a,fresh:a>=2?1:0,hold:hold()?1:0}})}
+export async function kick(k,a,hold){pads.add(1);try{await audio()}catch{return}until=Math.max(until,performance.now()+500+(ctx?late():0));send({hit:{ring:0,f:mf(S.root),k,a,fresh:a>=2?1:0,hold:hold()?1:0}})}
 export const off=()=>{pads.clear();send({off:0})};
 // Preview: when there is no sound, the scene shows the effect of the controls without sound.
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,busy=t=>playing||pads.size||t<until;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,busy=t=>(NATIVE?NATIVE.runs&&playing:playing)||pads.size||t<until;
 let hold=0,want=0;
 function show(t,h){hold=h;next=t+(h?1e9:5600);pv.msg({off:0});pv.msg({set:pars()});pv.msg({hit:{ring:0,f:mf(S.root),k:h?3:1,a:3,fresh:1,hold:h}});if(!h)hush=S.echo?0:t+900}
 export function changed(id){const t=performance.now();if(busy(t))return;if(id==='halt'){if(!hold||r.src!=='P')show(t,1);want=0;next=t+3200;return}
   if(id==='temp'||id==='form'||id==='num'||id==='gap'||id==='echo'||id==='etime'||id==='ek'){if(t-last>180)show(t,0),last=t;else want=t+200}else if(r.src==='A'||!r.on||id==='root')show(t,0);else want=t+(id==='flow'?350:id==='vol'?220:900)}
 let last=0;
-export function tick(t,dt){if(ctx)hear(t);if(!document.hidden){carry+=dt*24000;const n=Math.min(2400,carry&~15);carry-=n;if(!busy(t)){
+export function tick(t,dt){if(ctx||NATIVE)hear(t);if(!document.hidden){carry+=dt*24000;const n=Math.min(2400,carry&~15);carry-=n;if(!busy(t)){
     if(want&&t>want){want=0;show(t,0)}else if(t>next){if(calm&&r.on)next=1e12;else show(t,0)}
     if(hush&&t>hush){hush=0;pv.msg({hit:{ring:0,k:3,a:1.4}})}
     if(n){pv.render(new Float32Array(n),new Float32Array(n));sync('P',pv.state(),t)}}else{hush=want=0;next=t}}

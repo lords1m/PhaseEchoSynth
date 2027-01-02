@@ -11,13 +11,7 @@ Start-Sleep -Seconds $Seconds
 $p.Refresh()
 if ($p.HasExited) { throw "The program ended by itself, exit code $($p.ExitCode)" }
 if (-not $p.Responding) { $p.Kill(); throw 'The program does not answer' }
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-$g = [System.Drawing.Graphics]::FromImage($m)
-$g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-$m.Save($Picture, [System.Drawing.Imaging.ImageFormat]::Png)
-$g.Dispose(); $m.Dispose()
+& "$PSScriptRoot/picture.ps1" -Picture $Picture
 Write-Output "Memory: $([math]::Round($p.WorkingSet64 / 1MB)) MB"
 $null = $p.CloseMainWindow()
 if (-not $p.WaitForExit(20000)) { $p.Kill(); throw 'The program does not close' }

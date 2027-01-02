@@ -4,7 +4,7 @@ name: Native
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['native/**', 'src/**', 'scripts/**', 'build.mjs', 'package*.json', '.github/workflows/native.yml']
+    paths: ['native/**', 'src/**', 'midi/**', 'scripts/**', 'test/**', 'build.mjs', 'package*.json', '.github/workflows/native.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,6 +17,7 @@ concurrency:
 env:
   VST3SDK: v3.8.0_build_66
   PLUGINVAL: v1.0.4
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --enable-unsafe-swiftshader # the machine has no graphics card
 
 jobs:
   build:
@@ -46,6 +47,11 @@ jobs:
           name: PhaseEchoSynth-EXE
           path: build/PhaseEchoSynth_artefacts/Release/Standalone/PhaseEchoSynth.exe
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: check-programs
+          path: build/Release/pes-check-window.exe
+          retention-days: 3
       - name: Tests of the web version
         run: npm test
       - name: Tests of the engine, the instrument and the plugin; comparison with the JavaScript engine
@@ -71,11 +77,26 @@ jobs:
         with:
           name: PhaseEchoSynth-EXE
           path: exe
-      - name: Program starts and ends
+      - uses: actions/download-artifact@v7
+        with:
+          name: check-programs
+          path: check
+      - name: Program starts and ends, with the normal window and without the WebView
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force pictures | Out-Null
-          native/check/program.ps1 -Exe exe/PhaseEchoSynth.exe -Picture "$PWD/pictures/program.png"
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+          native/check/program.ps1 -Exe exe/PhaseEchoSynth.exe -Picture "$PWD/pictures/program.png" -Seconds 25
+          $env:PES_NO_WEBVIEW = '1'
+          native/check/program.ps1 -Exe exe/PhaseEchoSynth.exe -Picture "$PWD/pictures/program-without-webview.png" -Seconds 3
+      - name: Window of the plugin in a simple host
+        shell: pwsh
+        run: |
+          $env:PES_PRESETS = "$env:RUNNER_TEMP\presets"
+          New-Item -ItemType Directory -Force $env:PES_PRESETS | Out-Null
+          $env:PES_PICTURE = "powershell -NoProfile -ExecutionPolicy Bypass -File $PWD\native\check\picture.ps1 -Picture $PWD\pictures\plugin-%s.png"
+          check/pes-check-window.exe
+          exit $LASTEXITCODE
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -1,14 +1,14 @@
 // User interface: all controls are flat 2D (HTML and SVG). The 3D scene is behind or above them.
 import {KICKS,KNAME,makeKick,MASKS,MNAME,makeMask,period,BNAME} from './shapes.js';
 import {mk,shape,now} from './sim.js';
-import {S,DEF,mf,push,send,run,kick,off,changed,tick,seqMsg,playing,bus,r,TAU} from './sim.js';
+import {S,DEF,mf,push,send,run,kick,off,changed,tick,seqMsg,playing,setPlaying,bus,r,TAU} from './sim.js';import {NATIVE,FXPAR,tempo as bpmOf} from './native.js';
 import {P,u0,v0,GAP,NUM} from './params.js';import {NOTE} from './notes.js';
 import {readMidi} from './midi.js';import {cue} from './sim.js';
 import m1 from '../midi/bach-prelude-c.mid';import m2 from '../midi/beethoven-ode-to-joy.mid';import m3 from '../midi/greensleeves.mid';import m4 from '../midi/night-arpeggio.mid';import m6 from '../midi/debussy-clair-de-lune.mid';import m5 from '../midi/low-pulse.mid';
 import {stage} from './scenes.js';import {PR,parse} from './patterns.js';import {library,pack} from './presets.js';import {cleanMod} from './mod.js';import {cleanFx} from './fx.js';import * as MU from './modui.js';
 const $=i=>document.getElementById(i),NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],note=f=>{const m=Math.round(69+12*Math.log2(f/440));return NN[m%12]+(Math.floor(m/12)-1)};
 // melodies: MIDI file and sound settings
-const SOFT={temp:.12,halt:.9,pick:.6},MEL=[[m1,{...SOFT,temp:.16}],[m6,{...SOFT,temp:.1,pick:.7}],[m2,{temp:.4,halt:.97,pick:1.2}],[m3,{...SOFT,temp:.1,pick:.9}],[m4,{temp:.22,halt:.6,pick:.5}],[m5,{temp:.5,halt:.8,pick:.7}]].map(([b,p])=>({song:readMidi(b),p}));
+const SOFT={temp:.12,halt:.9,pick:.6},MEL=[[m1,{...SOFT,temp:.16}],[m6,{...SOFT,temp:.1,pick:.7}],[m2,{temp:.4,halt:.97,pick:1.2}],[m3,{...SOFT,temp:.1,pick:.9}],[m4,{temp:.22,halt:.6,pick:.5}],[m5,{temp:.5,halt:.8,pick:.7}]].filter(([b])=>b).map(([b,p])=>({song:readMidi(b),p}));
 const arc=(cx,cy,r,a,b)=>{const p=t=>[cx+r*Math.sin(t),cy-r*Math.cos(t)].map(v=>v.toFixed(2));return`M${p(a)}A${r} ${r} 0 ${b-a>Math.PI?1:0} 1 ${p(b)}`};
 const A0=-2.36,A1=2.36;
 /* one control, four forms */
@@ -51,15 +51,18 @@ function bars(all){const e=$('w-bars');if(!e)return;const c=e.querySelector('can
 let nt=0,nid='';function tell(id){nid=id;nt=performance.now()+3600;$('note').textContent=NOTE[cur][id]}
 function place(t){const v=t<nt&&show.where?.(nid),b=$('tip');b.classList.toggle('on',!!v);if(!v)return;const c=$('cv').getBoundingClientRect(),q=document.querySelector('.free').getBoundingClientRect(),o=q.width>280?q:c,n=$('note'),w=n.offsetWidth,h=n.offsetHeight,X=c.left+v[0],Y=c.top+v[1],lo=o.left+10,hi=o.right-w-10,up=v[1]-h-46>50,x=Math.max(lo,Math.min(hi,X-(v[0]>c.width/2?w*.25:w*.75))),y=up?Math.max(o.top+8,Y-h-52):Y+52;n.style.transform=`translate(${x}px,${y}px)`;const l=$('lead');l.setAttribute('x1',X);l.setAttribute('y1',Y);l.setAttribute('x2',Math.max(x+12,Math.min(x+w-12,X)));l.setAttribute('y2',up?y+h:y);$('dot').setAttribute('cx',X);$('dot').setAttribute('cy',Y)}
 function paintSteps(){document.querySelectorAll('.st').forEach((b,i)=>{const s=S.steps[i];b.classList.toggle('on',!!s);b.classList.toggle('soft',!!s&&s.a<2);b.style.setProperty('--f',s?Math.log(s.a/.1)/Math.log(100):0);b.lastChild.textContent=s?s.k:'';b.setAttribute('aria-label',`Step ${i+1}: ${s?`pad ${s.k}, ${s.a} Hz`:'empty'}`)});if(playing)cue()}
-function labels(){$('root').textContent=S.song?(S.root>48?'+':S.root<48?'−':'±')+Math.abs(S.root-48):note(mf(S.root));$('bpm').value=S.bpm;$('play').textContent=playing?'Stop':'Start';$('preset').value=S.preset;document.body.classList.toggle('song',!!S.song);document.querySelectorAll('.pad').forEach(e=>{const t=e.querySelector('small,.q');t.textContent=note(mf(S.root)*e.dataset.k)})}
+function labels(){$('root').textContent=S.song?(S.root>48?'+':S.root<48?'−':'±')+Math.abs(S.root-48):note(mf(S.root));$('bpm').value=PLUG?Math.round(bpmOf(S)*100)/100:S.bpm;$('bpm').disabled=!!PLUG;$('play').textContent=PLUG?(playing?'Steps on':'Steps off'):playing?'Stop':'Start';if(PLUG){$('play').setAttribute('aria-pressed',!!playing);$('play').title='The steps or the melody play with the transport and the tempo of the host';$('bpm').title='Tempo of the host'}$('preset').value=S.preset;document.body.classList.toggle('song',!!S.song);document.querySelectorAll('.pad').forEach(e=>{const t=e.querySelector('small,.q');t.textContent=note(mf(S.root)*e.dataset.k)})}
+// PLUG: in a plugin the sequencer follows the host, and no selection switches it on
+let PLUG=NATIVE?.plugin;
 async function go(v){await run(v);labels();if(!v)document.querySelector('.st.now')?.classList.remove('now')}
-function design(d){cur=d;document.body.dataset.d=d;$('ui').innerHTML=L[d]();$('info').href='info.html?from='+d;document.querySelectorAll('#pick [data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===d));try{show.show(d)}catch(e){console.error(e)}P.forEach(paint);labels();paintSteps();wire();MU.wire({arc,A0,A1});RO.disconnect();RO.observe(document.querySelector('.free'));RO.observe($('cv'));room();try{history.replaceState(null,'','#'+d)}catch{}}
+function design(d){cur=d;document.body.dataset.d=d;$('ui').innerHTML=L[d]();$('info').href='info.html?from='+d;document.querySelectorAll('#pick [data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===d));try{show.show(d)}catch(e){console.error(e)}P.forEach(paint);labels();paintSteps();wire();MU.wire({arc,A0,A1});RO.disconnect();RO.observe(document.querySelector('.free'));RO.observe($('cv'));room();try{history.replaceState(null,'','#'+d)}catch{}keep()}
+const keep=()=>NATIVE?.keep({design:cur,preset:S.preset});
 // v: number of a pattern, 'm' + number of a melody, 'u' + id of your preset
 function choose(v){if(v==='open'){$('preset').value=S.preset;$('file').click();return}const U=v[0]==='u'&&LIB.get(v.slice(1));if(v[0]==='u'&&!U)return;
   const M=U?U.mel&&MEL.find(o=>o.song.name===U.mel):v[0]==='m'&&MEL[+v.slice(1)],p=U?[0,{...U.set,kind:U.kind,form:U.form,mask:U.mask,mod:U.mod,fx:U.fx},U.root,U.bpm]:M?[0,M.p,48,M.song.bpm]:PR[+v];S.preset=v;S.song=M?M.song:null;S.mod=cleanMod(p[1].mod);S.fx=cleanFx(p[1].fx);
   Object.entries({...DEF,...p[1],vol:S.vol}).forEach(([i,v])=>{if(P.some(q=>q[0]===i))put(i,v)});
   for(const i of['form','mask']){let w=p[1][i];if(w){BY[i]||={v:SEL[i],o:OWN[i]};if(w.t){const o=own(i,w.name,w.t);if(o)OWN[i]=o;w=o?'own':i==='form'?'sine':'point'}pickShape(i,w,1)}else if(BY[i]){OWN[i]=BY[i].o;pickShape(i,BY[i].v,1);BY[i]=null}}
-  nt=0;MU.refresh();S.root=p[2];S.bpm=p[3];if(p[1].kind)S.kind=p[1].kind;push();bars();if(U)S.steps=U.steps.map(s=>s&&{...s});else if(!M)S.steps=parse(p[4]);paintSteps();send({tune:{ring:0,f:mf(S.root)}});mark();go(1);
+  nt=0;MU.refresh();S.root=p[2];S.bpm=p[3];if(p[1].kind)S.kind=p[1].kind;push();bars();if(U)S.steps=U.steps.map(s=>s&&{...s});else if(!M)S.steps=parse(p[4]);paintSteps();send({tune:{ring:0,f:mf(S.root)}});mark();keep();PLUG?cue():go(1);
   if(U&&U.mel&&!M)say(`This preset uses the MIDI file “${U.mel}”. Open the file, then select the preset again. Now you hear the 16 steps.`)}
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const song=readMidi(new Uint8Array(await f.arrayBuffer()),f.name.replace(/\.midi?$/i,''));MEL.push({song,p:SOFT});$('mel').insertBefore(new Option(song.name,'m'+(MEL.length-1)),$('mel').lastChild);choose('m'+(MEL.length-1));labels()}catch(x){say(x instanceof RangeError?'The browser cannot read this MIDI file.':x.message)}};
 let st=0;const say=t=>{if($('lb').open){tellLib(t);return}$('msg').textContent=t;$('msg').hidden=false;clearTimeout(st);st=setTimeout(()=>$('msg').hidden=true,5000)};
@@ -89,14 +92,14 @@ function wire(){wireWaves();
     e.onkeydown=v=>{if(MU.key(e,v))return;const d=({ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[v.key]||0)*(p[0]==='num'||p[0]==='ek'?.25:v.shiftKey?.004:.02);if(d){v.preventDefault();at(u0(p,S[p[0]])+d)}}}}
 const held=new Set();function hit(k,u,id){u=Math.round(Math.max(0,Math.min(1,u))*16)/16;const a=+(.1*100**u).toPrecision(3);brush={k,a};held.add(id);const e=document.querySelector(`.pad[data-k="${k}"]`);e.style.setProperty('--v',Math.max(.03,u));const fl=e.querySelector('.fl');if(fl){fl.setAttribute('d',seg(k,u));e.classList.toggle('lo',u>.3);e.classList.toggle('hi',u>.85)}const m=e.querySelector('em');if(m)m.textContent=a.toFixed(a<1?2:1)+' Hz';e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),160);kick(k,a,()=>held.has(id))}
 function lift(id){if(held.delete(id)&&!held.size)off()}
-addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;const d=/^Digit([1-8])$/.exec(e.code);if(d)hit(+d[1],e.shiftKey?.44:.78,e.code);else if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();go(playing?0:1)}});addEventListener('keyup',e=>lift(e.code));addEventListener('blur',()=>[...held].forEach(lift));
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;const d=/^Digit([1-8])$/.exec(e.code);if(d)hit(+d[1],e.shiftKey?.44:.78,e.code);else if(e.code==='Space'&&!PLUG&&e.target.tagName!=='BUTTON'){e.preventDefault();go(playing?0:1)}});addEventListener('keyup',e=>lift(e.code));addEventListener('blur',()=>[...held].forEach(lift));
 // in a melody the 16 lights show the position in the bar, and the pitch output shows the note
 // the events come at the moment when you hear them
 const lamp=i=>{document.querySelector('.st.now')?.classList.remove('now');document.querySelectorAll('.st')[i]?.classList.add('now')};
 bus.note=i=>{const o=S.song,e=playing&&o&&o.ev[i];if(e)lamp(Math.floor(e.t%o.bar/o.bar*16+.01))};bus.step=i=>{if(playing&&!S.song)lamp(i)};
 $('pick').onclick=e=>{const d=e.target.dataset.go;if(d)design(d)};
 // preset manager. The output level is not part of a preset.
-const LIB=library(P.filter(p=>p[0]!=='vol').map(p=>[p[0],p[3],p[4],DEF[p[0]]])),lb=$('lb');let edit='',back=null,ltab='u',more='',kept=''; // ltab: open list, more: preset with open actions, kept: the sound at the last load or save
+const LIB=library(P.filter(p=>p[0]!=='vol').map(p=>[p[0],p[3],p[4],DEF[p[0]]]),NATIVE?{get:()=>NATIVE.lib,set:t=>{NATIVE.lib=t;NATIVE.emit('lib',{text:t})},watch:f=>NATIVE.on.lib=m=>{NATIVE.lib=m.text;f()}}:undefined),lb=$('lb');let edit='',back=null,ltab='u',more='',kept=''; // ltab: open list, more: preset with open actions, kept: the sound at the last load or save
 const snap=()=>{const c=i=>SEL[i]==='own'?{name:OWN[i].name,t:OWN[i].src}:SEL[i];return{set:Object.fromEntries(P.filter(p=>p[0]!=='vol').map(p=>[p[0],S[p[0]]])),kind:S.kind,form:c('form'),mask:c('mask'),root:S.root,bpm:S.bpm,steps:S.steps,mel:S.song?S.song.name:'',mod:S.mod,fx:S.fx}};
 const mark=()=>kept=JSON.stringify(snap()),isNew=()=>kept!==JSON.stringify(snap());
 const LOST=' The browser cannot keep it after you close the page. Export your presets to a file.';
@@ -120,16 +123,28 @@ function rows(focus){mine();$('lbout').disabled=!LIB.all.length;$('lbname').plac
 $('lib').onclick=()=>{edit=more='';ltab=S.preset[0]==='u'||LIB.all.length?'u':S.preset[0]==='m'?'m':'p';tellLib('');rows();lb.showModal();$('lbname').focus();$('lblist').querySelector('.on')?.scrollIntoView({block:'nearest'})};
 const lt=document.querySelector('.lbt'),goTab=t=>{ltab=t;edit=more='';rows();$('lbb').scrollTop=0;$('lt-'+t).focus()};lt.onclick=e=>{const t=e.target.dataset.t;if(t)goTab(t)};lt.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:2}[e.key];if(d){e.preventDefault();goTab('upm'[('upm'.indexOf(ltab)+d)%3])}};
 $('lbx').onclick=()=>lb.close();lb.onpointerdown=e=>{if(e.target===lb)lb.close()};
-$('lbform').onsubmit=e=>{e.preventDefault();const n=$('lbname'),[p,k]=LIB.add({...snap(),name:n.value.trim()||n.placeholder});n.value='';S.preset='u'+p.id;ltab='u';more='';mark();tellLib(`“${p.name}” is saved.`+(k?'':LOST));rows();$('lblist').querySelector('.on')?.scrollIntoView({block:'nearest'})};
+$('lbform').onsubmit=e=>{e.preventDefault();const n=$('lbname'),[p,k]=LIB.add({...snap(),name:n.value.trim()||n.placeholder});n.value='';S.preset='u'+p.id;ltab='u';more='';mark();keep();tellLib(`“${p.name}” is saved.`+(k?'':LOST));rows();$('lblist').querySelector('.on')?.scrollIntoView({block:'nearest'})};
 $('lblist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.id,a=b.dataset.a,p=LIB.get(i),old=LIB.all,was=S.preset;if(!p&&ltab==='u')return rows();
   if(a==='load'){tellLib('');more='';choose(b.dataset.v);rows(['load',i])}else if(a==='more'){more=more===i?'':i;rows(['more',i])}else if(a==='rename'){edit=i;rows(['name',i])}
   else if(a==='update'){const k=LIB.change(i,snap());tellLib(`“${p.name}” has the current sound now.`+(k?'':LOST),()=>{LIB.restore(old);kept=''});mark();rows(['load',i])}
   else{LIB.remove(i);tellLib(`“${p.name}” is deleted.`,()=>{LIB.restore(old);S.preset=S.preset||was});rows(['','']);$('lbundo').focus()}};
 $('lbundo').onclick=()=>{back?.();tellLib('The change is undone.');rows(['',''])};
-$('lbout').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([LIB.file()],{type:'application/json'}));a.download='phase-echo-presets.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
+$('lbout').onclick=()=>{if(NATIVE)return NATIVE.emit('export',{text:LIB.file()});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([LIB.file()],{type:'application/json'}));a.download='phase-echo-presets.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
 $('lbin').onclick=()=>$('lbfile').click();
 $('lbfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let m;try{m=LIB.merge(await f.text())}catch{tellLib('This file does not contain presets.');return}
   ltab='u';tellLib(m.added?`Presets added: ${m.added}.`+(m.known?` Already in the list: ${m.known}.`:'')+(m.kept?'':LOST):m.known?'All presets of this file are in the list already.':'This file does not contain presets.');rows()};
 LIB.onChange(()=>{back=null;$('lbundo').hidden=true;if(!edit)rows()});
 S.preset='0';S.song=null;S.steps=parse(PR[0][4]);const h0=location.hash.slice(1);design(NAMES.some(n=>n[0]===h0)?h0:'glass');mark();addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==cur&&NAMES.some(n=>n[0]===h))design(h)});
+// the engine in C++ has the sound: the page asks for it and shows it. d: {plugin, preset, song, par, ui, lib}
+if(NATIVE){bus.data=()=>{const{set,mod,fx,...o}=snap(),{lfo,mac,...m}=mod;return{...o,set:{},mod:{...m,lfo:lfo.map(({rate,...l})=>l),mac:mac.map(({v,...x})=>x)},fx:Object.fromEntries(Object.entries(fx).filter(([k])=>!FXPAR.includes(k)))}};
+  const show=par=>{const a=NATIVE.take(S,par);if('seq'in par&&!!par.seq!==!!playing){setPlaying(par.seq?1:0);labels();if(!par.seq)document.querySelector('.st.now')?.classList.remove('now')}if(!a.length)return;
+    // the same agreement as in put()
+    S.num=Math.round(S.num);S.ek=Math.round(S.ek);if(S.num<2)S.gap=0;else if(S.gap<.05)S.gap=GAP;if(S.str<.005)S.str=0;NATIVE.known(S);P.forEach(paint);bars();MU.refresh();push();changed(a[0])};
+  NATIVE.on.par=m=>show(m.par);NATIVE.on.say=m=>say(m.text);bus.tempo=()=>{if(PLUG){labels();MU.refresh();push()}};
+  NATIVE.on.load=m=>{PLUG=NATIVE.plugin=m.plugin;NATIVE.bpm=m.bpm;NATIVE.lib=m.lib;LIB.load();const p=m.preset,u=m.ui||{};
+    if(m.song){let i=MEL.findIndex(o=>o.song.name===m.song.name);if(i<0)i=MEL.push({song:{...m.song,id:'h'+performance.now()},p:SOFT})-1;S.song=MEL[i].song}else S.song=null;
+    S.mod=cleanMod(p.mod);S.fx=cleanFx(p.fx);S.kind=p.kind;S.root=p.root;S.bpm=p.bpm;S.steps=p.steps;
+    for(const i of['form','mask']){let w=p[i];BY[i]=null;if(w.t){const o=own(i,w.name,w.t);if(o)OWN[i]=o;w=o?'own':i==='form'?'sine':'point'}pickShape(i,w,1)}
+    S.preset=u.preset||'';design(NAMES.some(n=>n[0]===u.design)?u.design:cur);show(m.par);NATIVE.open(S,bus.data());mark();MU.refresh();push();NATIVE.handle()};
+  NATIVE.emit('ready')}
 let mr=-1,last=performance.now();const loop=()=>{requestAnimationFrame(loop);const t=performance.now(),dt=Math.min(.1,(t-last)/1e3);last=t;tick(t,dt);show.draw(t,dt);place(t);bars();MU.frame();if(mr!==mk.rev){mr=mk.rev;if(!DR.mask)wave('mask')}const mel=playing&&S.song;$('state').textContent=mel&&r.src==='A'&&r.on&&r.out>.0015?note(r.f):r.src==='P'?'preview, no sound':!r.on?'empty':r.out<.0015?'silence':'sound'};loop();
