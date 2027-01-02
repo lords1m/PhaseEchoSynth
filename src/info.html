@@ -73,7 +73,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </div></div>
 <div class="wrap cols">
 <nav class="toc" aria-label="Inhalt"><ol>
-<li><a href="#de-steps">5 Schritte</a></li><li><a href="#de-echo">Echo</a></li><li><a href="#de-controls">Regler</a></li><li><a href="#de-shapes">Formen</a></li><li><a href="#de-mod">Modulation</a></li><li><a href="#de-picture">Bild</a></li><li><a href="#de-math">Physik und Mathematik</a></li><li><a href="#de-try">Ausprobieren</a></li><li><a href="#de-presets">Presets</a></li><li><a href="#de-limits">Grenzen</a></li>
+<li><a href="#de-steps">5 Schritte</a></li><li><a href="#de-echo">Echo</a></li><li><a href="#de-controls">Regler</a></li><li><a href="#de-shapes">Formen</a></li><li><a href="#de-mod">Modulation</a></li><li><a href="#de-fx">Effekte</a></li><li><a href="#de-picture">Bild</a></li><li><a href="#de-math">Physik und Mathematik</a></li><li><a href="#de-try">Ausprobieren</a></li><li><a href="#de-presets">Presets</a></li><li><a href="#de-limits">Grenzen</a></li>
 </ol></nav>
 <div>
 
@@ -162,6 +162,21 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <p>Jede Verbindung hat eine Zeile. Die Nummer schaltet sie ein und aus, der Name öffnet die übrigen Werte. Mit den beiden Listen oben siehst du nur die Verbindungen einer Quelle oder eines Ziels.</p>
 </section>
 
+<section id="de-fx">
+<h2>Effekte</h2>
+<p>Die Effekte bearbeiten den fertigen Klang aller Noten gemeinsam. Öffne <b lang="en">Modulation</b> und dann <b lang="en">Effects</b>. Jeder Effekt hat einen Schalter. Die Tabelle zeigt die Reihenfolge, in der das Signal durch die Effekte läuft. Danach folgen <b lang="en">Output level</b> und der Limiter.</p>
+<table class="ctl"><thead><tr><th scope="col">Effekt</th><th scope="col">Wirkung</th><th scope="col">Regler</th></tr></thead><tbody>
+<tr><th scope="row"><b lang="en">Filter</b></th><td data-h="Wirkung">Er lässt nur einen Teil der Frequenzen durch: die tiefen, die hohen oder ein Band.</td><td data-h="Regler"><b lang="en">Cutoff</b> bestimmt die Grenze von 20 Hz bis 20 kHz. <b lang="en">Resonance</b> hebt die Frequenzen an der Grenze an.</td></tr>
+<tr><th scope="row"><b lang="en">Distortion</b></th><td data-h="Wirkung">Sie verbiegt die Welle. Dadurch entstehen neue Teiltöne.</td><td data-h="Regler"><b lang="en">Drive</b> bestimmt, wie stark. Die Lautstärke bleibt dabei ungefähr gleich. <b lang="en">Tone</b> dämpft die hohen Teiltöne.</td></tr>
+<tr><th scope="row"><b lang="en">Chorus/Phaser</b></th><td data-h="Wirkung">Der Chorus mischt bewegte Kopien dazu. Der Phaser bewegt Lücken durch die Teiltöne. Links und rechts klingen verschieden.</td><td data-h="Regler"><b lang="en">Rate</b> und <b lang="en">Depth</b> bestimmen Tempo und Weite der Bewegung, <b lang="en">Feedback</b> ihre Schärfe.</td></tr>
+<tr><th scope="row"><b lang="en">Delay</b></th><td data-h="Wirkung">Er wiederholt das fertige Audiosignal.</td><td data-h="Regler"><b lang="en">Time</b> gilt in Millisekunden oder im Takt. <b lang="en">Feedback</b> bestimmt, wie viele Wiederholungen folgen. <b lang="en">Ping-pong</b> wechselt zwischen links und rechts.</td></tr>
+<tr><th scope="row"><b lang="en">Reverb</b></th><td data-h="Wirkung">Er erzeugt den Nachhall eines Raums.</td><td data-h="Regler"><b lang="en">Decay</b> ist die Zeit, bis der Hall um 60 dB gefallen ist. <b lang="en">Size</b> bestimmt die Größe des Raums, <b lang="en">Damping</b> kürzt die hohen Töne. <b lang="en">Pre-delay</b> verzögert den Hall.</td></tr>
+</tbody></table>
+<p><b lang="en">Mix</b> bestimmt den Anteil des Effekts. Die meisten Regler sind auch Ziele der Modulation. Sie haben einen Wert für alle Noten. Nach <b lang="en">Stop</b> klingen Delay und Reverb aus. Die stumme Vorschau beginnt erst danach und zeigt keine Effekte.</p>
+<h3>Delay und Echo sind verschieden</h3>
+<p><b lang="en">Echo strength</b> wirkt im Ring. Ein zweiter Stoß holt die Ordnung der Teilchen zurück, und daraus entsteht ein neuer Ton. Das Bild zeigt diesen Vorgang. Der <b lang="en">Delay</b> wirkt nach dem Ring. Er speichert das Audiosignal und spielt es noch einmal ab, auch ein Echo. Im Bild ist er nicht zu sehen.</p>
+</section>
+
 <section id="de-picture">
 <h2>Was das Bild zeigt</h2>
 <p>Jedes Design zeigt die Teilchen auf andere Art.</p>
@@ -229,6 +244,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <ol class="try"><li>Wähle das Muster <b lang="en">Bell tower</b>.</li><li>Stelle <b lang="en">Partial shift</b> langsam auf 0 %. Die Teiltöne bilden dann die harmonische Reihe.</li><li>Wähle bei <b lang="en">Partials</b> den Körper <b lang="en">Metal plate</b>. Vergleiche den Klang mit <b lang="en">Bell</b>.</li></ol><!--end-->
 <!--if Slow lens--><h3>Modulation mit <span lang="en">Slow lens</span></h3>
 <ol class="try"><li>Wähle das Muster <b lang="en">Slow lens</b>. Der Punkt an <b lang="en">Pickup width</b> bewegt sich langsam.</li><li>Öffne <b lang="en">Modulation</b> und stelle bei <b lang="en">LFO 1</b> die <b lang="en">Rate</b> auf 2 Hz. Der Klang bewegt sich schneller.</li><li>Wähle das Muster <b lang="en">One hand</b> und bewege den Macro <b lang="en">Open</b>. Er ändert mehrere Ziele.</li></ol><!--end-->
+<h3>Effekte mit <span lang="en">Far hall</span></h3>
+<ol class="try"><li>Wähle das Muster <b lang="en">Far hall</b>.</li><li>Öffne <b lang="en">Modulation</b> und dann <b lang="en">Effects</b>. Schalte <b lang="en">Reverb</b> aus. Jetzt hörst du die Wiederholungen des Delay deutlich.</li><li>Schalte auch <b lang="en">Delay</b> aus. Die Wiederholungen fehlen, aber der Ton kehrt weiter zurück: Das machen die Gruppen im Ring.</li></ol>
 <!--if no Split rings--><h3>Formen mit <span lang="en">Hollow bass</span></h3>
 <ol class="try"><li>Wähle das Muster <b lang="en">Hollow bass</b>.</li><li>Stelle <b lang="en">Kick shape</b> von <b lang="en">Square</b> auf <b lang="en">Sine</b>. Vergleiche den Klang.</li><li>Stelle <b lang="en">Pickup shape</b> von <b lang="en">Two heads</b> auf <b lang="en">Point</b>. Vergleiche den Klang.</li></ol><!--end-->
 <!--if no Bell tower--><h3>Vokale mit <span lang="en">Talking ring</span></h3>
@@ -237,7 +254,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 
 <section id="de-presets">
 <h2>Presets</h2>
-<p>Mit <b lang="en">Presets</b> in der Navigation speicherst du deine eigenen Klänge und lädst die fertigen Muster und Melodien. Ein Preset enthält die Regler, die Formen, die Tonhöhe, das Tempo, die 16 Schritte und die Modulation. <b lang="en">Output level</b> gehört nicht dazu.</p>
+<p>Mit <b lang="en">Presets</b> in der Navigation speicherst du deine eigenen Klänge und lädst die fertigen Muster und Melodien. Ein Preset enthält die Regler, die Formen, die Tonhöhe, das Tempo, die 16 Schritte, die Modulation und die Effekte. <b lang="en">Output level</b> gehört nicht dazu.</p>
 <p>Bei einer Melodie merkt sich das Preset nur den Namen. Eine eigene MIDI-Datei musst du nach dem Neuladen der Seite wieder öffnen.</p>
 <p>Der Browser speichert die Presets auf diesem Gerät. Mit <b lang="en">Export all</b> sicherst du sie in einer Datei, mit <b lang="en">Import…</b> fügst du sie wieder hinzu.</p>
 </section>
@@ -257,7 +274,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </div></div>
 <div class="wrap cols">
 <nav class="toc" aria-label="Contents"><ol>
-<li><a href="#en-steps">5 steps</a></li><li><a href="#en-echo">Echo</a></li><li><a href="#en-controls">Controls</a></li><li><a href="#en-shapes">Shapes</a></li><li><a href="#en-mod">Modulation</a></li><li><a href="#en-picture">Picture</a></li><li><a href="#en-math">Physics and mathematics</a></li><li><a href="#en-try">Try it</a></li><li><a href="#en-presets">Presets</a></li><li><a href="#en-limits">Limits</a></li>
+<li><a href="#en-steps">5 steps</a></li><li><a href="#en-echo">Echo</a></li><li><a href="#en-controls">Controls</a></li><li><a href="#en-shapes">Shapes</a></li><li><a href="#en-mod">Modulation</a></li><li><a href="#en-fx">Effects</a></li><li><a href="#en-picture">Picture</a></li><li><a href="#en-math">Physics and mathematics</a></li><li><a href="#en-try">Try it</a></li><li><a href="#en-presets">Presets</a></li><li><a href="#en-limits">Limits</a></li>
 </ol></nav>
 <div>
 
@@ -346,6 +363,21 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <p>Each connection has one line. The number switches it on and off, and the name opens the other values. The two lists at the top show only the connections of one source or one target.</p>
 </section>
 
+<section id="en-fx">
+<h2>Effects</h2>
+<p>The effects change the finished sound of all notes together. Open <b>Modulation</b> and then <b>Effects</b>. Each effect has a switch. The table shows the order in which the signal goes through the effects. After that come <b>Output level</b> and the limiter.</p>
+<table class="ctl"><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Controls</th></tr></thead><tbody>
+<tr><th scope="row"><b>Filter</b></th><td data-h="What it does">It lets through only a part of the frequencies: the low ones, the high ones, or a band.</td><td data-h="Controls"><b>Cutoff</b> sets the limit from 20 Hz to 20 kHz. <b>Resonance</b> raises the frequencies at the limit.</td></tr>
+<tr><th scope="row"><b>Distortion</b></th><td data-h="What it does">It bends the wave. This makes new partials.</td><td data-h="Controls"><b>Drive</b> sets how much. The loudness stays about the same. <b>Tone</b> lowers the high partials.</td></tr>
+<tr><th scope="row"><b>Chorus/Phaser</b></th><td data-h="What it does">The chorus adds moving copies. The phaser moves notches through the partials. Left and right sound different.</td><td data-h="Controls"><b>Rate</b> and <b>Depth</b> set the speed and the width of the movement, and <b>Feedback</b> makes it sharper.</td></tr>
+<tr><th scope="row"><b>Delay</b></th><td data-h="What it does">It repeats the finished audio signal.</td><td data-h="Controls"><b>Time</b> is in milliseconds or in time with the tempo. <b>Feedback</b> sets how many repeats follow. <b>Ping-pong</b> changes between left and right.</td></tr>
+<tr><th scope="row"><b>Reverb</b></th><td data-h="What it does">It makes the sound of a room.</td><td data-h="Controls"><b>Decay</b> is the time until the reverb has fallen by 60 dB. <b>Size</b> sets the size of the room, and <b>Damping</b> makes the high tones shorter. <b>Pre-delay</b> delays the reverb.</td></tr>
+</tbody></table>
+<p><b>Mix</b> sets the part of the effect. Most controls are targets of the modulation too. They have one value for all notes. After <b>Stop</b>, the delay and the reverb fade out. The silent preview starts only after that, and it shows no effects.</p>
+<h3>Delay and echo are different</h3>
+<p><b>Echo strength</b> works in the ring. A second kick brings the order of the particles back, and this makes a new tone. The picture shows this process. The <b>Delay</b> works after the ring. It stores the audio signal and plays it again, also an echo. You cannot see it in the picture.</p>
+</section>
+
 <section id="en-picture">
 <h2>What the picture shows</h2>
 <p>Each design shows the particles in a different way.</p>
@@ -413,6 +445,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <ol class="try"><li>Select the pattern <b>Bell tower</b>.</li><li>Set <b>Partial shift</b> slowly to 0 %. Then the partials are the harmonic series.</li><li>In <b>Partials</b>, select the body <b>Metal plate</b>. Compare the sound with <b>Bell</b>.</li></ol><!--end-->
 <!--if Slow lens--><h3>Modulation with Slow lens</h3>
 <ol class="try"><li>Select the pattern <b>Slow lens</b>. The point at <b>Pickup width</b> moves slowly.</li><li>Open <b>Modulation</b> and set the <b>Rate</b> of <b>LFO 1</b> to 2 Hz. The sound moves faster.</li><li>Select the pattern <b>One hand</b> and move the macro <b>Open</b>. It changes many targets.</li></ol><!--end-->
+<h3>Effects with Far hall</h3>
+<ol class="try"><li>Select the pattern <b>Far hall</b>.</li><li>Open <b>Modulation</b> and then <b>Effects</b>. Switch <b>Reverb</b> off. Now you hear the repeats of the delay clearly.</li><li>Switch <b>Delay</b> off too. The repeats are gone, but the tone still returns: the groups in the ring do this.</li></ol>
 <!--if no Split rings--><h3>Shapes with Hollow bass</h3>
 <ol class="try"><li>Select the pattern <b>Hollow bass</b>.</li><li>Set <b>Kick shape</b> from <b>Square</b> to <b>Sine</b>. Compare the sound.</li><li>Set <b>Pickup shape</b> from <b>Two heads</b> to <b>Point</b>. Compare the sound.</li></ol><!--end-->
 <!--if no Bell tower--><h3>Vowels with Talking ring</h3>
@@ -421,7 +455,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 
 <section id="en-presets">
 <h2>Presets</h2>
-<p>Use <b>Presets</b> in the navigation to save your own sounds and to load the patterns and melodies. A preset contains the controls, the shapes, the pitch, the tempo, the 16 steps and the modulation. It does not contain <b>Output level</b>.</p>
+<p>Use <b>Presets</b> in the navigation to save your own sounds and to load the patterns and melodies. A preset contains the controls, the shapes, the pitch, the tempo, the 16 steps, the modulation and the effects. It does not contain <b>Output level</b>.</p>
 <p>For a melody, the preset keeps only the name. After you load the page again, you must open your own MIDI file again.</p>
 <p>The browser keeps the presets on this device. <b>Export all</b> writes them to a file, and <b>Import…</b> adds them again.</p>
 </section>

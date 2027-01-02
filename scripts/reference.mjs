@@ -2,8 +2,8 @@
 // node scripts/reference.mjs writes test/reference.json. The file in the repository comes from the engine before the modulation system: write it again only when the sound is meant to change.
 import fs from 'node:fs';import {createHash} from 'node:crypto';import {pathToFileURL} from 'node:url';
 import {KICKS,MASKS,ratios} from '../src/shapes.js';
-// a player with a kernel that answers at once
-export function rig(E,sr=48000){const q=[],ev=[],jobs=[];let pl;const k=E.makeKernel((z,m)=>z==='player'&&q.push(m));pl=E.makePlayer(sr,m=>{if(m.A)jobs.push(m);k.msg(m);while(q.length)pl.msg(q.shift())},e=>ev.push(e));
+// a player with a kernel that answers at once. fx: effects, or nothing
+export function rig(E,sr=48000,fx){const q=[],ev=[],jobs=[];let pl;const k=E.makeKernel((z,m)=>z==='player'&&q.push(m));pl=E.makePlayer(sr,m=>{if(m.A)jobs.push(m);k.msg(m);while(q.length)pl.msg(q.shift())},e=>ev.push(e),fx);
   const out=[];const run=(s,n=128)=>{for(let i=0,c=Math.round(s*sr/n);i<c;i++){const L=new Float32Array(n),R=new Float32Array(n);pl.render(L,R);out.push(L,R)}};return{pl,ev,jobs,out,run,msg:m=>pl.msg(m)}}
 const set=o=>({set:{temp:.55,lor:0,forget:0,flow:1,halt:.9,pick:.0192,vol:.8,width:.15,breath:.4,lift:.5,rep:1,keep:1,form:null,mask:null,num:1,gap:0,part:null,...o}}),steps=o=>Array.from({length:16},(_,i)=>o[i]||null);
 export const SCENES={

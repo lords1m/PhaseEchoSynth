@@ -7,7 +7,7 @@
    The matrix, the panel and the presets read the registry and need no change.
    REG and makeMods go into the worklet as text: they use only PARAMS, REG and their own names. */
 import {PARAMS} from './params.js';
-export function REG(){const{P,u0,v0}=PARAMS(),id=v=>v,sg=v=>v>0?'+':v<0?'−':'±',hz=v=>v.toFixed(v<1?2:v<10?1:0)+' Hz',pc=v=>Math.round(v*100)+' %',sec=v=>v<.0011?'0 ms':v<1?Math.round(v*1e3)+' ms':v.toFixed(1)+' s';
+export function REG(){const{P,FX,u0,v0}=PARAMS(),id=v=>v,sg=v=>v>0?'+':v<0?'−':'±',hz=v=>v.toFixed(v<1?2:v<10?1:0)+' Hz',pc=v=>Math.round(v*100)+' %',sec=v=>v<.0011?'0 ms':v<1?Math.round(v*1e3)+' ms':v.toFixed(1)+' s';
   const cap=x=>x<-1?-1:x>1?1:x;
   // val(r, M): r = values of one note, M = functions of makeMods. bi(mod): the source goes from −1 to 1, not from 0 to 1. hue: colour in all designs. grp: group in the list, if it is not a value of the note
   const lfo=(i,hue)=>({id:'lfo'+(i+1),name:'LFO '+(i+1),tab:'lfo',i,hue,bi:m=>!!m.lfo[i].bi,val:(r,M)=>M.lfo(r,i)}),env=(i,hue)=>({id:'env'+(i+1),name:'Env '+(i+1),tab:'env',i,hue,bi:()=>false,val:(r,M)=>M.env(r,i)}),mac=(i,hue)=>({id:'mac'+(i+1),name:'Macro '+(i+1),tab:'mac',i,hue,bi:()=>false,val:(r,M)=>M.mac[i]});
@@ -27,7 +27,9 @@ export function REG(){const{P,u0,v0}=PARAMS(),id=v=>v,sg=v=>v>0?'+':v<0?'−':'�
     dst(['level','Note level','',0,2,pc,0,1,id]),
     dst(['bright','Brightness','',-1,1,v=>sg(v)+Math.abs(Math.round(v*100))+' %',0,0,v=>v>0?-.02*v:-.25*v]), // damping for each partial
     dst(['width','Stereo width','',0,.5,v=>Math.round(v*200)+' %',0,.15,id],'run',{jump:0}),
-    ...[0,1,2].map(i=>dst([`lfo${i+1}.rate`,`LFO ${i+1} rate`,'',.02,40,hz,1,1,id],'run',{lfo:i,tab:'lfo'}))];
+    ...[0,1,2].map(i=>dst([`lfo${i+1}.rate`,`LFO ${i+1} rate`,'',.02,40,hz,1,1,id],'run',{lfo:i,tab:'lfo'})),
+    // effects: after the sum of all notes, so one value for all. The tab Effects shows them
+    ...FX.flatMap(e=>e.c.filter(p=>/^(fCut|fRes|dDrive|mRate|mDepth|eTime|rDecay|.Fb|.Mix)$/.test(p[0])).map(p=>({...dst(p,'run',{all:1,jump:0,fx:1,tab:'fx'}),name:e.name+' '+p[1].toLowerCase()})))];
   const CON=['','Depth','',-1,1,v=>sg(v)+Math.abs(Math.round(v*100))+' %',0,0,id]; // the depth of a connection is a target also: 'c' + its number
   // fields of an LFO and of an envelope, in the form of a control
   const LF=[['rate','Rate','',.02,40,hz,1,1],['phase','Start phase','',0,1,v=>Math.round(v*360)+'°',0,0],['fade','Fade in','',.001,10,sec,1,.001]];
@@ -53,7 +55,7 @@ export function makeMods(sr){const{SRC,DST,DIV,MAX,u0,v0,cap}=REG(),NS=SRC.lengt
   function env(r,i){const c=E[i];if(r.idle||!c)return 0;const e=c.e;if(r.rel>=0)return r.rl[i]*(1-bow((r.age-r.rel)/c.r,e));let t=r.age-c.delay;if(c.delay>.0011&&t<0)return r.st[i];if(c.delay<=.0011)t=r.age;
     if(t<c.a)return r.st[i]+(1-r.st[i])*bow(t/c.a,e);t-=c.a;if(t<c.h)return 1;t-=c.h;if(t<c.d)return 1-(1-c.s)*bow(t/c.d,e);t-=c.d;return r.gate?c.s:c.s*(1-bow(t/c.r,e))}
   const cl=u=>u<0?0:u>1?1:u;
-  const M={on:0,bu,fm:0,cloud:0,T,ND,use,g:new Float64Array(3),mac:[0,0,0,0],cur:null,lfo,env,rnd,note,copy,
+  const M={on:0,bu,fm:0,cloud:0,fx:0,T,ND,use,g:new Float64Array(3),mac:[0,0,0,0],cur:null,lfo,env,rnd,note,copy,
     // mod: data of the preset, ui: positions of the controls, bpm
     set(mod,ui,bpm){L=mod.lfo;E=mod.env.map(c=>({...c,e:4**c.curve}));M.mac=mod.mac.map(m=>m.v);SRC.forEach((s,i)=>bi[i]=s.bi(mod)?1:0);
       L.forEach((c,i)=>{bt[i]=c.sync?DIV[c.div]||1:0;rt[i]=c.sync?bpm/60/bt[i]:c.rate});
@@ -62,7 +64,7 @@ export function makeMods(sr){const{SRC,DST,DIV,MAX,u0,v0,cap}=REG(),NS=SRC.lengt
       // first the connections that change the depth of others. In a loop, one of them uses the sum of the last block
       const go=k=>{mark[k]=1;for(let j=0;j<con.length;j++)if(ok(con[j])&&con[j].dst==='c'+con[k].id){if(!mark[j])go(j);if(mark[j]===1)mark[k+MAX]=1}mark[k]=2;ord.push(k)};con.forEach((c,k)=>ok(c)&&!mark[k]&&go(k));
       use.fill(0);need.fill(0);n=0;for(const k of ord){const c=con[k];cs[n]=S0[c.src];cd[n]=at(c);cv[n]=c.via in S0?S0[c.via]:-1;ck[n]=k;ca[n]=c.amt;ce[n]=c.curve?4**c.curve:1;lag[n]=mark[k+MAX]?1:0;use[cd[n]]=1;need[cs[n]]=1;if(cv[n]>=0)need[cv[n]]=1;n++}
-      M.on=n?1:0;M.fm=RT.some(i=>use[i])?1:0;M.cloud=use[T.temp]||use[T.num]||use[T.gap]},
+      M.on=n?1:0;M.fm=RT.some(i=>use[i])?1:0;M.cloud=use[T.temp]||use[T.num]||use[T.gap];M.fx=DST.some((d,i)=>d.fx&&use[i])?1:0},
     // synchronous free LFOs keep the position in the bar
     align(beats){for(let i=0;i<3;i++)if(bt[i]&&L[i].mode==='free'&&!use[RT[i]])M.g[i]=beats/bt[i]},
     calc(r){const s=r.s,d=r.d,o=r.o;for(let i=0;i<NS;i++)if(need[i])s[i]=SRC[i].val(r,M);for(let k=0;k<MAX;k++)o[k]=d[ND+k];d.fill(0);

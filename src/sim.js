@@ -1,11 +1,11 @@
 // Sound engine and exact particle state. All four designs use this module.
 import {CFG,makeKernel,makePlayer} from './engine.js';
 import {contour,ratios,body} from './shapes.js';
-import {PARAMS,P,v0} from './params.js';import {REG,makeMods,emptyMod,DST} from './mod.js';
+import {PARAMS,P,v0} from './params.js';import {REG,makeMods,emptyMod,DST} from './mod.js';import {makeFx,emptyFx,fxVals,delayTime} from './fx.js';
 export const TAU=Math.PI*2,{J,D,VH}=CFG(),NP=30000;
 const src0=f=>`const ${f.name}=${f};`; // keeps the name after the build
 export const DEF=Object.fromEntries(P.map(p=>[p[0],p[7]]));
-export const S={...DEF,lor:0,width:.15,breath:.4,lift:.5,root:48,bpm:60,steps:Array(16).fill(null),preset:0,form:null,mask:null,kind:'bell',mod:emptyMod()};
+export const S={...DEF,lor:0,width:.15,breath:.4,lift:.5,root:48,bpm:60,steps:Array(16).fill(null),preset:0,form:null,mask:null,kind:'bell',mod:emptyMod(),fx:emptyFx()};
 export const mf=m=>440*2**((m-69)/12);
 // partials: table of frequency ratios, new only after a change
 let PT=null,pk0='';export const part=()=>{const k=S.str?S.kind+S.str:'';if(k!==pk0){pk0=k;const t=ratios(S.kind,S.str);PT=t&&{id:(part.n=(part.n||0)+1),r:t}}return PT};
@@ -17,7 +17,7 @@ let BT=null,bk='';const bodyOf=()=>{if(!S.mod.con.some(c=>c.dst==='str'))return 
 // partials at this moment: ratios r_h, null = harmonic
 const RV=new Float64Array(VH+1);export const now=()=>{const B=r.mod?.u&&r.mod.u[SI]!=null&&bodyOf();if(!B)return part()?.r;for(let h=1;h<=VH;h++)RV[h]=h*Math.exp(V.str*B[h]);return RV},SI=DST.findIndex(d=>d.id==='str');
 // ui: positions of the controls, for the modulation
-const pars=()=>({...Object.fromEntries(P.map(p=>[p[0],p[8](S[p[0]])])),part:part(),body:bodyOf(),mod:S.mod,ui:Object.fromEntries(P.map(p=>[p[0],S[p[0]]])),bpm:S.bpm,lor:S.lor,width:S.width,breath:S.breath,lift:S.lift,rep:1,keep:1,form:S.form&&{id:S.form.id,t:S.form.t,hold:S.form.hold},mask:S.mask&&{id:S.mask.id,g:S.mask.g}});
+const pars=()=>({...Object.fromEntries(P.map(p=>[p[0],p[8](S[p[0]])])),part:part(),body:bodyOf(),mod:S.mod,ui:{...S.fx,eTime:delayTime(S.fx,S.bpm),...Object.fromEntries(P.map(p=>[p[0],S[p[0]]]))},fx:fxVals(S.fx,S.bpm),bpm:S.bpm,lor:S.lor,width:S.width,breath:S.breath,lift:S.lift,rep:1,keep:1,form:S.form&&{id:S.form.id,t:S.form.t,hold:S.form.hold},mask:S.mask&&{id:S.mask.id,g:S.mask.g}});
 // shapes: curves for the particles, contour of the pickup for the picture
 const WV=new Map();export const mk={v:new Float32Array(360),rev:0};let mw='';const cont=()=>{const w=V.pick===S.pick?S.pick:Math.exp(Math.round(Math.log(V.pick)*30)/30),k=(S.mask?S.mask.id:0)+'/'+w;if(k===mw)return;mw=k;contour(S.mask,w/57.2958,mk.v);mk.rev++};
 export function shape(kind,o){S[kind]=o;if(kind==='form'&&o)WV.set(o.id,o.w);push();changed(kind)}
@@ -69,7 +69,7 @@ function see(src,n,g,hit){const e=g.e,go=r.on&&r.ring===n,keep=go?e.keep:0,D2=V.
   if(r.vw.has(r.id)){r.old=r.vw.get(r.id);r.oe=r.e}r.e=e;r.ring=n;r.id=g.view;r.ks=g.ks;r.t0=g.t;r.f0=e.f;if(hit){r.s=0;r.al=V.flow;r.t=g.t;r.f=e.f}r.on=1;r.rev++;r.sig=e.sig+e.gam;r.U=e.u?e.u[e.u.length-1]:0;if(e.wipe||!hit){r.adv=0;r.ph.fill(0)}
   // the speed scale follows the force, so that a larger speed spread is a wider band
   r.to=8+r.ks.reduce((a,x)=>a+x.A,0)*.95+1.3*r.sig+r.U}
-function sync(src,st,t){if(src==='A'){r.out=st.lvl;if(st.lvl>.0015||st.rings.some(o=>o.wait))until=Math.max(until,t+300)}if(src!==r.src)return;const sh=st.rings.find(o=>o.n===r.ring);r.mod=sh&&r.on?sh.m:st.m;
+function sync(src,st,t){if(src==='A'){r.out=st.lvl;if(st.lvl>.0015||st.fx||st.rings.some(o=>o.wait))until=Math.max(until,t+300)}if(src!==r.src)return;const sh=st.rings.find(o=>o.n===r.ring);r.mod=sh&&r.on?sh.m:st.m;
   // when the note in the scene is over, show the loudest note that you still hear
   const now=st.rings.find(o=>o.n===r.ring);let b=now;for(const o of st.rings)if(RG[src].has(o.n)&&(!b||o.lv>b.lv))b=o;if(b&&b!==now&&b.lv>.05&&b.lv>20*(now?now.lv:0)&&t-r.t0>120)see(src,b.n,RG[src].get(b.n),0);
   for(const o of st.rings)if(o.n===r.ring){r.s=o.s;r.al=o.al;r.held=o.held;r.t=t;r.f=o.f}}
@@ -78,14 +78,15 @@ function view(src,m){const k=src+m.id;if(!gone.delete(k))r.vw.set(k,m.view)}
 function kernel(src,toP){let w,k;const local=()=>{w=null;k=makeKernel((z,m)=>setTimeout(()=>z==='player'?toP(m):view(src,m)))};
   try{w=new Worker(URL.createObjectURL(new Blob([code0],{type:'text/javascript'})));w.onmessage=e=>e.data.z==='player'?toP(e.data.m):view(src,e.data.m);w.onerror=local}catch{local()}return{job:(m,t)=>w?w.postMessage({job:m},t||[]):k.msg(m),get w(){return w}}}
 const code0=src0(CFG)+src0(makeKernel)+`let out=null;const k=${makeKernel.name}((z,m,t)=>z==='player'&&out?out.postMessage(m,t):postMessage({z,m},t));onmessage=e=>{const d=e.data;if(d.port){out=d.port;out.onmessage=e=>k.msg(e.data)}else k.msg(d.job)}`;
+// the preview has no effects: it gets no makeFx
 let pv;const pk=kernel('P',m=>pv.msg(m));pv=makePlayer(24000,pk.job,e=>ev('P',e,performance.now()));
 export const send=m=>node?node.port.postMessage(m):main?.msg(m);
 export const push=()=>{send({set:pars()});pv.msg({set:pars()})};
 export function audio(){if(ctx){if(ctx.state!=='running')ctx.resume();return boot}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return Promise.reject();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   ctx=new AC({latencyHint:'interactive'});ctx.resume();const K=kernel('A',m=>main?.msg(m));return boot=(async()=>{try{if(!K.w)throw 0;
-    const code=src0(CFG)+src0(PARAMS)+src0(REG)+src0(makeMods)+src0(makePlayer)+`registerProcessor('ring',class extends AudioWorkletProcessor{constructor(){super();const P=this.port;let W;this.p=${makePlayer.name}(sampleRate,(m,t)=>W.postMessage(m,t||[]),e=>P.postMessage({ev:e,t:currentTime}));this.c=0;P.onmessage=e=>{const d=e.data;if(d.port){W=d.port;W.onmessage=e=>this.p.msg(e.data)}else this.p.msg(d)}}process(i,o){const[L,Q]=o[0];this.p.render(L,Q||new Float32Array(L.length));if(++this.c%6==0)this.port.postMessage({st:this.p.state(),t:currentTime+L.length/sampleRate});return true}})`;
+    const code=src0(CFG)+src0(PARAMS)+src0(REG)+src0(makeMods)+src0(makeFx)+src0(makePlayer)+`registerProcessor('ring',class extends AudioWorkletProcessor{constructor(){super();const P=this.port;let W;this.p=${makePlayer.name}(sampleRate,(m,t)=>W.postMessage(m,t||[]),e=>P.postMessage({ev:e,t:currentTime}),${makeFx.name}(sampleRate));this.c=0;P.onmessage=e=>{const d=e.data;if(d.port){W=d.port;W.onmessage=e=>this.p.msg(e.data)}else this.p.msg(d)}}process(i,o){const[L,Q]=o[0];this.p.render(L,Q||new Float32Array(L.length));if(++this.c%6==0)this.port.postMessage({st:this.p.state(),t:currentTime+L.length/sampleRate});return true}})`;
     await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));const n=new AudioWorkletNode(ctx,'ring',{numberOfInputs:0,outputChannelCount:[2]}),c=new MessageChannel();K.w.postMessage({port:c.port1},[c.port1]);n.port.postMessage({port:c.port2},[c.port2]);n.port.onmessage=e=>e.data.ev?heard(e.data.t,e.data.ev):heardState(e.data.t,e.data.st);n.connect(ctx.destination);node=n}
-    catch{let at=ctx.currentTime;main=makePlayer(ctx.sampleRate,K.job,e=>heard(at,e));const p=ctx.createScriptProcessor(1024,0,2);window._sp=p;p.onaudioprocess=e=>{at=e.playbackTime;main.render(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1));heardState(at+e.outputBuffer.duration,main.state())};p.connect(ctx.destination)}push()})()}
+    catch{let at=ctx.currentTime;main=makePlayer(ctx.sampleRate,K.job,e=>heard(at,e),makeFx(ctx.sampleRate));const p=ctx.createScriptProcessor(1024,0,2);window._sp=p;p.onaudioprocess=e=>{at=e.playbackTime;main.render(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1));heardState(at+e.outputBuffer.duration,main.state())};p.connect(ctx.destination)}push()})()}
 export let playing=0;
 export const seqMsg=()=>playing?{f:mf(S.root),len:15/S.bpm,steps:S.steps.map(q=>q&&{k:q.k,a:q.a})}:null;
 // melody from a MIDI file; the pitch control moves it in semitones from C3

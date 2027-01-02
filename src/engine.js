@@ -10,6 +10,8 @@
    und der Player multipliziert g beim Lesen: Jeder Klang hat eigene Werte, und trotzdem genügt eine Tabelle.
    Doppelstoß: Mit echo > 0 folgt jedem Stoß (Zahl k, Stärke A) nach etime Sekunden ein zweiter mit der Zahl n·k (n = ek), der den Zustand behält.
    Die Ordnung des ersten Stoßes kehrt dann bei s = T/(n−1) zurück, T = Drift zwischen den Stößen. Genau dort ist der Ton 0, die Spitzen liegen kurz davor und danach.
+   Effekte (fx.js): Ist mindestens einer an, geht die Summe nach der automatischen Anhebung durch fx, danach folgen Output level und Limiter.
+   Sind alle aus, rechnet master wie bisher in einem Schritt. Die Zustände slow, env und lvl sind dieselben, darum knackt der Wechsel nicht.
    Die Stärke ist auf T bezogen: echo = 1 gibt die größte Amplitude J1(A2·T/(n·k)) der ersten Ordnung, für jedes T und n gleich. */
 import {makeMods} from './mod.js';
 function CFG(){return{N:256,B:85,J:2000,D:.002,H:80,CH:128,VH:80}} // Ortspunkte, Band, η-Zeilen, Raster [s], hörbare Harmonische, Zeilen je Paket, Harmonische fürs Bild
@@ -50,7 +52,7 @@ function makeKernel(send){ // send(ziel, nachricht, transfer)
     R.a=Fn;R.b=G;R.pu=R.used;R.used=1;if(!m.mute)send('view',{ring:m.ring,id:m.id,view},[view.buffer])}
   return{msg(m){if(m.free)pool.length<48&&pool.push(m.free);else if(m.undo!=null){const R=rings.get(m.undo);if(R){const t=R.a;R.a=R.b;R.b=t;R.used=R.pu}}else if(m.clear!=null){const R=rings.get(m.clear);if(R)R.used=0}else kick(m)},rings,W}}
 
-function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachricht) → Oberfläche
+function makePlayer(sr,job,ev,fx){ // job(nachricht, transfer) → Kernel, ev(nachricht) → Oberfläche, fx: effects (fx.js) or nothing
   /* Reproduzierbarkeit: Ein Stoß auf leerem Ring beginnt immer bei Drehwinkel 0 und mit vollständiger Tabelle.
      Zeiten liegen auf dem 16-Sample-Raster, der Sequencer bestellt LOOK Sekunden im Voraus. */
   const{D,J,H,CH}=CFG(),TAU=2*Math.PI,SUB=16,MEM=J*D,grid=x=>Math.round(x/SUB)*SUB,FAST=grid(sr*.01),SLOW=grid(sr*.03),LOOK=grid(sr*.15),NEED=1000,CMAX=14;
@@ -60,6 +62,7 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
   const brk=r=>r.ep?Infinity:r.eh||early(r),J1=1.8412; // brk: position where a held note stops. ep: an echo kick follows, eh: position of the echo; J1: maximum of the Bessel function J1
   const rings=new Map(),cache=new Map();let now=0,n0=0,ids=0,seq=null,song=null,env=0,lvl=0,slow=0,log=[],later=[],count=0,calm=0;
   const M=makeMods(sr),{T,use}=M,STR=128,W=M.note(),K={A:0,sig:0,u:null,dif:0,q:0,path:0};W.g=new Float64Array(3);let gv=new Float64Array(16),gl=.8; // W, K: note and values for the look ahead; gv: output level of each block
+  const FN=fx?fx.names.length:0,FT=fx?fx.names.map(n=>T[n]??-1):[],FB=256,FV=new Float64Array(FB*FN),ET=fx?fx.names.indexOf('eTime'):0; // FV: values of the effects for each block
   const idle=M.note(),mv=(r,i,v)=>use[i]?M.val(r.m,i):v; // value of a control for this note
   const beats=()=>seq?seq.n/4-(seq.at-now)/(seq.len*4*sr):song?song.bt+(now-song.t0)/sr*song.sp:null,align=()=>{const b=beats();if(b!==null)M.align(b)};
   const ring=n=>{let r=rings.get(n);if(!r)rings.set(n,r={n,f:110,s:0,al:1,hs:0,held:0,A:1,sum:0,tab:null,next:null,pend:[],xf:0,on:0,cr:new Float64Array(H+1),ci:new Float64Array(H+1),dr:new Float64Array(H+1),di:new Float64Array(H+1),lfo:0,fresh:1,U:0,zr:new Float64Array(H+1).fill(1),zi:new Float64Array(H+1),wr:new Float64Array(H+1),wi:new Float64Array(H+1),br:new Float64Array(H+1),bi:new Float64Array(H+1),x:null,xi:0,x0:0,xs:1,pb:1,gain:1,tilt:0,tf:0,tp:-1,R:HR,m:M.note(),Rm:null,sh:-1,e0:null,e1:null,path:null,sg:0,ep:0,eh:0,sk:null});return r};
@@ -96,6 +99,7 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
     if(!sq){if(!log.length||p.at-log[log.length-1].at>4*sr)log=[];if(log.length<200)log.push(p.lg={at:p.at,m:{...m,rn}})}}
   function msg(m){
     if(m.set){const mod=m.set.mod;if('forget'in m.set&&m.set.forget!==P.forget)for(const r of rings.values())r.fresh=1;Object.assign(P,m.set);if(mod){M.set(mod,m.set.ui||{},m.set.bpm||60);align()}}
+    if(m.set&&m.set.fx&&fx)fx.set(m.set.fx);
     if(m.hit)hit(m.hit);
     if(m.off!=null){release(m.off);if(log.length)log.push({at:now,off:m.off})}
     if(m.tune)ring(m.tune.ring).f=m.tune.f;
@@ -105,7 +109,7 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
     if(m.song!==undefined){ // melody: {id,sp beats per second,len beats,ev:[{t,d,ring,f,a}]}
       const o=song;song=m.song;if(song){const same=o&&o.id===song.id;song.i=same?o.i:0;song.t0=same?now-(now-o.t0)*o.sp/song.sp:now+LOOK+SLOW;song.bt=same?o.bt:0;if(!same)count=0;align()}
       else{later=later.filter(x=>x.rel==null);for(const r of rings.values()){r.pend=r.pend.filter(p=>!p.song);r.held=0;if(r.next&&r.next.p.song)r.next.hold=0}}}
-    if(m.panic){for(const r of rings.values()){r.pend=[];const t=[r.tab,r.next];r.next=r.tab=null;t.forEach(x=>x&&drop(x.T));r.held=r.ep=r.eh=0;r.sk=null;r.on=0;r.s=0;r.zr.fill(1);r.zi.fill(0);r.fresh=1;r.cr.fill(0);r.ci.fill(0);M.reset(r.m)}later=[];M.cur=null;count=0;env=slow=0;ev({panic:1})}
+    if(m.panic){for(const r of rings.values()){r.pend=[];const t=[r.tab,r.next];r.next=r.tab=null;t.forEach(x=>x&&drop(x.T));r.held=r.ep=r.eh=0;r.sk=null;r.on=0;r.s=0;r.zr.fill(1);r.zi.fill(0);r.fresh=1;r.cr.fill(0);r.ci.fill(0);M.reset(r.m)}later=[];M.cur=null;count=0;env=slow=0;fx&&fx.clear();ev({panic:1})}
     if(m.buf){let t=null;for(const r of rings.values())for(const X of[r.next,r.tab])if(X&&X.T.id===m.id)t=X.T;if(t){t.ch[m.c]=m.buf;t.rows=m.rows;if(t.key&&t.rows>J&&!cache.has(t.key)){t.c=1;cache.set(t.key,t);if(cache.size>(use[T.force]||P.echo||use[T.echo]?18:CMAX)){const[k0,t0]=cache.entries().next().value;cache.delete(k0);t0.c=0;drop(t0)}}}else job({free:m.buf},[m.buf.buffer])}}
   const release=n=>{const r=rings.get(n);if(r){r.held=0;if(r.next)r.next.hold=0;for(const p of r.pend)if(!p.sq)p.hold=0}};
   const drop=t=>{if(!t||t.c)return;for(const r of rings.values())if((r.tab&&r.tab.T===t)||(r.next&&r.next.T===t))return;for(const b of t.ch)if(b)job({free:b},[b.buffer]);t.ch=[];ev({gone:t.id,at:now-n0})};
@@ -147,11 +151,18 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
   // automatic level and limit
   function master(L,R,lv){const len=L.length,at=1-Math.exp(-1/(sr*.004)),re=1-Math.exp(-1/(sr*.12)),lift=P.lift;let g0=P.vol*.42,g=g0,sl=slow,en=env,l=lvl;
     for(let i=0;i<len;i++){const q=Math.max(Math.abs(L[i]),Math.abs(R[i]));sl+=(q-sl)*(q>sl?at:re);if(lv&&!(i&7))g=g0=.42*(gl+=(gv[i>>4]-gl)*(i&8?1:.5));if(!(i&7)&&lift)g=g0*Math.min(5,Math.pow(1.2/(sl+.03),.65*lift));const a=L[i]*g,b=R[i]*g,m=Math.max(Math.abs(a),Math.abs(b));en=m>en?m:en+(m-en)*2e-4*48000/sr;const k=en>.9?.9/en:1;L[i]=a*k;R[i]=b*k;l=Math.max(l*.99995,m*k)}slow=sl;env=en;lvl=l}
+  // the same with effects: sum → automatic level → effects → output level → limit
+  function raise(L,R){const len=L.length,at=1-Math.exp(-1/(sr*.004)),re=1-Math.exp(-1/(sr*.12)),lift=P.lift;let g=1,sl=slow;
+    for(let i=0;i<len;i++){const q=Math.max(Math.abs(L[i]),Math.abs(R[i]));sl+=(q-sl)*(q>sl?at:re);if(!(i&7)&&lift)g=Math.min(5,Math.pow(1.2/(sl+.03),.65*lift));L[i]*=g;R[i]*=g}slow=sl}
+  function limit(L,R,lv){const len=L.length,c=2e-4*48000/sr;let g=P.vol*.42,en=env,l=lvl;
+    for(let i=0;i<len;i++){if(lv&&!(i&7))g=.42*(gl+=(gv[i>>4]-gl)*(i&8?1:.5));const a=L[i]*g,b=R[i]*g,m=Math.max(Math.abs(a),Math.abs(b));en=m>en?m:en+(m-en)*c;const k=en>.9?.9/en:1;L[i]=a*k;R[i]=b*k;l=Math.max(l*.99995,m*k)}env=en;lvl=l}
+  // values of the effects for block q. A delay in time with the tempo can be longer than the range of the control: then the modulation changes it by the same factor
+  function wet(q){if(q>=FB)return;const r=M.cur||idle,o=q*FN,b=fx.base;for(let j=0;j<FN;j++){const i=FT[j];FV[o+j]=i>=0&&use[i]?M.val(r,i)*(j===ET&&b[j]>2?b[j]/2:1):b[j]}}
   function render(L,R){
     const len=L.length;n0=now;L.fill(0);R.fill(0);
     if(seq)while(seq.at-LOOK<=now+len){const st=seq.steps[seq.i],i0=seq.steps.findIndex(s=>s&&s.k);if(st&&st.k)hit({ring:0,f:seq.f,k:st.k,a:st.a,fresh:P.rep&&(st.a>=2||seq.i===i0)},seq.at,1);ev({step:seq.i,at:seq.at-now});seq.at+=seq.len*sr;seq.n++;seq.i=(seq.i+1)%seq.steps.length}
     if(song)for(let g=0;g<64;g++){const x=song.ev[song.i],at=song.t0+x.t/song.sp*sr;if(at-LOOK>now+len)break;hit({ring:x.ring,v:x.v,x:x.x,xs:sr/song.sp,f:x.f,k:1,a:x.a,fresh:1,hold:1,skip:x.ring>0,song:1},Math.max(now,at),1);later.push({at:grid(at+x.d/song.sp*sr),rel:x.ring});ev({note:song.i,at:at-now});if(++song.i>=song.ev.length){song.i=0;song.t0+=song.len/song.sp*sr;song.bt+=song.len}}
-    const lv=use[T.vol];if(!lv)gl=P.vol;if(gv.length<len/SUB)gv=new Float64Array(Math.ceil(len/SUB));
+    const lv=use[T.vol],fl=fx&&fx.live()?1:0,fm=fl&&M.fx;if(!lv)gl=P.vol;if(gv.length<len/SUB)gv=new Float64Array(Math.ceil(len/SUB));
     for(let o=0;o<len;o+=SUB){const n=Math.min(SUB,len-o),dt=n/sr;
       for(const r of rings.values()){
         if(!r.next&&r.pend.length&&r.pend[0].at-(r.pend[0].sq?LOOK:SLOW)<=now&&(!M.on||now>=calm)){calm=now+64;ask(r,r.pend.shift())} // with modulation, the notes of a chord are ordered one after the other: look() takes time
@@ -181,9 +192,9 @@ function makePlayer(sr,job,ev){ // job(nachricht, transfer) → Kernel, ev(nachr
         else if(r.tf!==r.f*r.pb||r.tp!==(P.part?P.part.id:0))turn(r);const wd=mv(r,T.width,P.width),fo=mv(r,T.forget,P.forget),E=r.tab.env,side=(r.sum+r.U+4.5*(M.cloud?r.sg:P.temp)*TAU+20*P.lor*TAU)/TAU,br=Math.cos(wd),bi=Math.sin(wd);
         const tl=use[T.bright]?r.tilt+M.val(m,T.bright):r.tilt;r.xf*=.8;
         voice(L,R,o,n,r,s,as,neg,tab.ch,tab.rows,E,P.mask&&P.mask.g,fo,.46*sr,side,Math.exp(-.5*mv(r,T.pick,P.pick)**2),br,bi,use[T.level]?r.gain*M.val(m,T.level):r.gain,tl?Math.exp(-tl):1);M.step(m,dt)}
-      if(lv)gv[o/SUB]=M.cur?M.val(M.cur,T.vol):P.vol;M.tick(M.g,M.cur,dt);now+=n;if(later.length)later=later.filter(x=>!x.done&&x.at>now-sr)}
-    master(L,R,lv)}
+      if(lv)gv[o/SUB]=M.cur?M.val(M.cur,T.vol):P.vol;if(fm)wet(o/SUB);M.tick(M.g,M.cur,dt);now+=n;if(later.length)later=later.filter(x=>!x.done&&x.at>now-sr)}
+    if(fl){raise(L,R);fx.run(L,R,fm?FV:null,FB);limit(L,R,lv)}else master(L,R,lv)}
   // s, al: position that you hear and its rate; lv: level of this ring
-  function state(){const o=[];for(const r of rings.values())if(r.on){let v=0;for(let h=1;h<=H;h++)v+=r.cr[h]**2+r.ci[h]**2;const X=r.next;o.push({n:r.n,s:r.e,al:X&&!X.path?(now<X.at?(X.q*D-X.s0)*sr/Math.max(1,X.at-X.t0):0):r.al,f:use[T.pitch]?r.tf:r.f*r.pb,held:r.held,wait:r.ep||Math.abs(r.s)<r.eh?1:0,lv:Math.sqrt(v),m:P.mod?M.show(r.m):null})}const l=lvl;lvl=0;return{rings:o,lvl:l,t:now/sr,m:P.mod?M.show(M.cur||idle):null}}
+  function state(){const o=[];for(const r of rings.values())if(r.on){let v=0;for(let h=1;h<=H;h++)v+=r.cr[h]**2+r.ci[h]**2;const X=r.next;o.push({n:r.n,s:r.e,al:X&&!X.path?(now<X.at?(X.q*D-X.s0)*sr/Math.max(1,X.at-X.t0):0):r.al,f:use[T.pitch]?r.tf:r.f*r.pb,held:r.held,wait:r.ep||Math.abs(r.s)<r.eh?1:0,lv:Math.sqrt(v),m:P.mod?M.show(r.m):null})}const l=lvl;lvl=0;return{rings:o,lvl:l,fx:fx&&fx.ring()?1:0,t:now/sr,m:P.mod?M.show(M.cur||idle):null}}
   return{msg,render,state,P,rings,cache,M}}
 export{CFG,makeKernel,makePlayer};

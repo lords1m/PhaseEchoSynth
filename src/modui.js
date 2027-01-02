@@ -1,10 +1,10 @@
 // Modulation panel: sources, connections at the controls, menu of a control, LFOs, envelopes, macros and matrix.
 // All lists come from the registry in mod.js. A target is each element with data-dst: a control, a chip in the panel or a field.
-import {S,push,changed,r} from './sim.js';import {P,u0,v0} from './params.js';
+import {S,push,changed,r} from './sim.js';import {P,FX,u0,v0} from './params.js';import {delayTime} from './fx.js';
 import {SRC,DST,LF,EF,CON,SHAPES,MODES,DIV,MAX,makeMods,srcOf,dstOf,link,unlink,loops} from './mod.js';
 const $=i=>document.getElementById(i),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild},esc=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),depth=v=>CON[5](v);
 const WHEN={run:'',kick:'per kick',cloud:'per kick'},WHY={run:'',kick:'This target takes its value at the kick.',cloud:'This target takes its value at the kick, when the kick starts a new cloud (first kick, strength from 2 Hz, MIDI notes).'};
-const sname=s=>s.tab==='mac'?S.mod.mac[s.i].name:s.name,DI=Object.fromEntries(DST.map((d,i)=>[d.id,i])),TABS=[['lfo','LFOs'],['env','Envelopes'],['mac','Macros'],['mat','Matrix']];
+const sname=s=>s.tab==='mac'?S.mod.mac[s.i].name:s.name,DI=Object.fromEntries(DST.map((d,i)=>[d.id,i])),TABS=[['lfo','LFOs'],['env','Envelopes'],['mac','Macros'],['mat','Matrix'],['fx','Effects']];
 const VM=makeMods(48000),VN=VM.note();VN.idle=0; // the functions of the engine draw the curves
 let A,open=0,tab='lfo',sel={lfo:0,env:0},arm='',last={},menu=null,back=null;
 export const arming=()=>arm;
@@ -15,7 +15,7 @@ const amtOf=(c,v)=>{c.amt=Math.round(cl(v,-1,1)*200)/200};
 /* ---- controls ---- */
 const ring={dial:[48,4],knob:[52,4]}; // radius of the first arc and distance of the next one
 function marks(c,b){const s=srcOf(c.src),a=c.amt;return s.bi(S.mod)?[cl(b-Math.abs(a)),cl(b+Math.abs(a))]:[cl(Math.min(b,b+a)),cl(Math.max(b,b+a))]}
-const base=(id,d)=>{const f=id.endsWith('.rate')&&S.mod.lfo[+id[3]-1];return id[0]==='c'?u0(CON,d.con.amt):f?cl(u0(d.p,f.sync?S.bpm/60/DIV[f.div]:f.rate)):u0(d.p,S[id]??d.p[7])};
+const base=(id,d)=>{const f=id.endsWith('.rate')&&S.mod.lfo[+id[3]-1];return d.con?u0(CON,d.con.amt):f?cl(u0(d.p,f.sync?S.bpm/60/DIV[f.div]:f.rate)):d.fx?cl(u0(d.p,id==='eTime'?delayTime(S.fx,S.bpm):S.fx[id])):u0(d.p,S[id]??d.p[7])};
 // arcs or bars for one element: the range of each connection in the colour of its source, and the point of the value now
 export function paintTarget(e){const id=e.dataset.dst,d=dstOf(S.mod,id);if(!d)return;const con=S.mod.con.filter(c=>c.dst===id),b=base(id,d),k=e.classList.contains('dial')?'dial':e.classList.contains('knob')?'knob':'';let g=e._m;
   if(!g){g=e._m=k?document.createElementNS('http://www.w3.org/2000/svg','g'):document.createElement('div');g.setAttribute('class','mm');(k?e.querySelector('svg'):e.querySelector('.tr')).append(g);if(e.classList.contains('c')){const h=e._h=el('<span class="mh" aria-hidden="true"></span>');e.append(h);h.onpointerdown=v=>handle(e,h,v);if(d.when!=='run')e.append(el(`<small class="pk" aria-hidden="true">${WHEN[d.when]}</small>`))}}
@@ -36,7 +36,7 @@ const tune=(c,v)=>{amtOf(c,v);commit();tell(`${sname(srcOf(c.src))} → ${dstOf(
 function drag(v,e,get,set,end,span=170){e.setPointerCapture(v.pointerId);let x=v.clientX,y=v.clientY,u=get(),mv=0;e.onpointermove=w=>{if(!e.hasPointerCapture(w.pointerId))return;const d=(y-w.clientY)+(w.clientX-x);x=w.clientX;y=w.clientY;mv+=Math.abs(d);if(mv<3)return;u=cl(u+d/span*(w.shiftKey?.15:1));set(u)};e.onpointerup=e.onpointercancel=()=>{e.onpointermove=e.onpointerup=e.onpointercancel=null;end&&end(mv<3)}}
 function handle(e,h,v){if(v.button||arm)return;v.preventDefault();v.stopPropagation();const id=e.dataset.dst,c=mine(id);if(c)drag(v,h,()=>u0(CON,c.amt),u=>tune(c,v0(CON,u)),click=>click&&menuFor(e),240)}
 // a control asks first: true = the event was for the modulation
-export function grab(e,v,undo){const id=e.dataset.dst;if(v.button===2)return true;if(arm){v.preventDefault();e.focus({preventScroll:true});const c=connect(arm,id);if(c)drag(v,e,()=>u0(CON,c.amt),u=>tune(c,v0(CON,u)),0,240);return true}
+export function grab(e,v,undo){const id=e.dataset.dst;if(v.button===2)return true;if(arm){v.preventDefault();e.focus({preventScroll:true});const c=connect(arm,id);const t=e.isConnected?e:document.querySelector(`#modb [data-dst="${id}"]`);if(c&&t)drag(v,t,()=>u0(CON,c.amt),u=>tune(c,v0(CON,u)),0,240);return true} // t: a new connection draws the panel again
   if(v.pointerType!=='mouse'){const x=v.clientX,y=v.clientY,t=setTimeout(()=>{stop();try{e.releasePointerCapture(v.pointerId)}catch{}undo?.();menuFor(e)},520),mv=w=>{if(Math.hypot(w.clientX-x,w.clientY-y)>9)stop()},stop=()=>{clearTimeout(t);removeEventListener('pointermove',mv,true);removeEventListener('pointerup',stop,true);removeEventListener('pointercancel',stop,true)};addEventListener('pointermove',mv,true);addEventListener('pointerup',stop,true);addEventListener('pointercancel',stop,true)}
   return false}
 const ARROW={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1};
@@ -53,7 +53,7 @@ let mt=0;const tell=t=>{const e=$('modmsg');if(!e)return;e.textContent=t;clearTi
 // small screens: all sources above the bar
 const allSrc=v=>{$('srca')?.setAttribute('aria-expanded',v);document.querySelector('.srcs')?.classList.toggle('all',v)};
 function setArm(id){arm=arm===id?'':id;if(arm)allSrc(false);document.body.classList.toggle('arming',!!arm);document.querySelectorAll('.src').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===arm));const s=srcOf(arm);document.body.style.setProperty('--ah',s?s.hue:0);
-  tell(s?`${sname(s)}: select a control to connect it. Esc ends this.`:'');if(s&&s.tab&&open){tab=s.tab;if(s.tab in sel)sel[s.tab]=s.i;body()}if(s&&open&&matchMedia('(max-width:899px),(max-aspect-ratio:1/1)').matches)toggle(0)}
+  tell(s?`${sname(s)}: select a control to connect it. Esc ends this.`:'');if(s&&s.tab&&open&&tab!=='fx'){tab=s.tab;if(s.tab in sel)sel[s.tab]=s.i;body()}if(s&&open&&tab!=='fx'&&matchMedia('(max-width:899px),(max-aspect-ratio:1/1)').matches)toggle(0)}
 // drag a source to a target. A small move is a click. On a touch screen a move to the side scrolls the list
 let was2=null,was1=null; // the last two sources that were clicked: a double click on two different ones is no double click
 function chip(b){let g=null,o=null,x,y;const end=()=>{g?.remove();g=null;o?.classList.remove('over');o=null;document.body.classList.remove('arming2')};b.onpointerdown=v=>{if(v.button)return;x=v.clientX;y=v.clientY;b.setPointerCapture(v.pointerId)};
@@ -79,18 +79,20 @@ function field(k,p,get,set,o={}){const e=el(`<div class="fld" role="slider" tabi
   e._draw=draw;e.onpointerdown=v=>{if(o.dst&&grab(e,v))return;if(v.button)return;v.preventDefault();e.focus({preventScroll:true});drag(v,e,()=>cl(u0(p,get())),put,0,220)};e.ondblclick=()=>{if(!arm)put(u0(p,p[7]))};e.onkeydown=v=>{if(o.dst&&key(e,v))return;const d=ARROW[v.key];if(d&&!v.altKey){v.preventDefault();put(u0(p,get())+d*(v.shiftKey?.0025:.025))}else if(v.key==='Home'||v.key==='End'){v.preventDefault();put(v.key==='Home'?0:1)}};draw();return e}
 const depthField=(c,name,more)=>field('amt'+c.id,CON,()=>c.amt,v=>{amtOf(c,v);commit()},{name,label:`Depth of ${name} → ${dstOf(S.mod,c.dst)?.name}`,dst:'c'+c.id,hue:srcOf(c.src).hue,more});
 const opt=([v,n])=>`<option value="${v}">${esc(n)}</option>`;
-const choice=(k,label,opts,get,set)=>{const e=el(`<label class="ch"><span>${label}</span><select data-k="${k}">${opts.map(o=>Array.isArray(o[1])?`<optgroup label="${o[0]}">${o[1].map(opt).join('')}</optgroup>`:opt(o)).join('')}</select></label>`),s=e.lastChild;s.value=get();s.onchange=()=>{set(s.value);commit()};return e};
-const check=(k,label,get,set)=>{const e=el(`<label class="ck"><input type="checkbox" data-k="${k}"><span>${label}</span></label>`),s=e.firstChild;s.checked=!!get();s.onchange=()=>{set(s.checked?1:0);commit()};return e};
+// a list that is a target of the modulation also
+const hang=(e,dst)=>{e.dataset.dst=dst;e.classList.add('tg2');e.append(el('<div class="tr"></div>'));wireTarget(e);e.onpointerdown=v=>{if(arm)grab(e,v)}};
+const choice=(k,label,opts,get,set,end=commit)=>{const e=el(`<label class="ch"><span>${label}</span><select data-k="${k}">${opts.map(o=>Array.isArray(o[1])?`<optgroup label="${o[0]}">${o[1].map(opt).join('')}</optgroup>`:opt(o)).join('')}</select></label>`),s=e.lastChild;s.value=get();s.onchange=()=>{set(s.value);end()};return e};
+const check=(k,label,get,set,end=commit)=>{const e=el(`<label class="ck"><input type="checkbox" data-k="${k}"><span>${label}</span></label>`),s=e.firstChild;s.checked=!!get();s.onchange=()=>{set(s.checked?1:0);end()};return e};
 // draw again, the focus stays
 function keep(root,f){const a=document.activeElement,k=root&&root.contains(a)&&a.dataset.k;f();if(k)root.querySelector(`[data-k="${k}"]`)?.focus({preventScroll:true})}
 
 /* ---- panel ---- */
 export function toggle(v){open=v;allSrc(false);const e=$('modp');if(!e)return;e.hidden=!open;document.body.classList.toggle('modopen',!!open);$('modt').setAttribute('aria-expanded',!!open);if(open)body();dispatchEvent(new Event('resize'))}
-function body(){const b=$('modb');if(!b||!open)return;document.querySelectorAll('.modp [role=tab]').forEach(t=>{const on=t.dataset.t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1});b.setAttribute('aria-labelledby','mt-'+tab);b.className='tb-'+tab;keep(b,()=>b.replaceChildren(...{lfo:lfoTab,env:envTab,mac:macTab,mat:matTab}[tab]()));curve()}
+function body(){const b=$('modb');if(!b||!open)return;document.querySelectorAll('.modp [role=tab]').forEach(t=>{const on=t.dataset.t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1});b.setAttribute('aria-labelledby','mt-'+tab);b.className='tb-'+tab;keep(b,()=>b.replaceChildren(...{lfo:lfoTab,env:envTab,mac:macTab,mat:matTab,fx:fxTab}[tab]()));curve()}
 const nums=(t,n)=>{const g=el(`<div class="nums" role="group" aria-label="${t==='lfo'?'LFO':'Envelope'}">${Array.from({length:n},(_,i)=>`<button type="button" data-k="n${i}" aria-pressed="${sel[t]===i}" aria-label="${t==='lfo'?'LFO':'Envelope'} ${i+1}" style="--h:${srcOf(t+(i+1)).hue}">${i+1}</button>`).join('')}</div>`);g.onclick=v=>{const k=v.target.dataset.k;if(k){sel[t]=+k[1];body()}};return g};
 const wrap=(c,...e)=>{const d=document.createElement('div');d.className=c;d.append(...e);return d};
 function lfoTab(){const i=sel.lfo,c=S.mod.lfo[i],n=i+1,hue=srcOf('lfo'+n).hue,cv=el(`<canvas id="modc" role="img" aria-label="LFO ${n}: ${SHAPES[c.shape]}"></canvas>`),f=p=>field(p[0],p,()=>c[p[0]],v=>{c[p[0]]=v;commit()},{hue,label:`LFO ${n}: ${p[1]}`,dst:p[0]==='rate'?`lfo${n}.rate`:''});
-  const rate=c.sync?choice('div','Rate',Object.keys(DIV).map(d=>[d,d.replace('.',' dotted').replace('T',' triplet')]),()=>c.div,v=>c.div=v):f(LF[0]);if(c.sync){rate.dataset.dst=`lfo${n}.rate`;rate.classList.add('tg2');rate.append(el('<div class="tr"></div>'));wireTarget(rate);rate.onpointerdown=v=>{if(arm)grab(rate,v)}}
+  const rate=c.sync?choice('div','Rate',Object.keys(DIV).map(d=>[d,beat(d)]),()=>c.div,v=>c.div=v):f(LF[0]);if(c.sync){hang(rate,`lfo${n}.rate`)}
   return[wrap('view',nums('lfo',3),wrap('ecv',cv)),wrap('flds',choice('shape','Shape',Object.entries(SHAPES),()=>c.shape,v=>c.shape=v),choice('mode','Start',Object.entries(MODES),()=>c.mode,v=>c.mode=v),rate,f(LF[1]),f(LF[2]),wrap('cks',check('sync','Tempo sync',()=>c.sync,v=>c.sync=v),check('bi','Bipolar',()=>c.bi,v=>c.bi=v)))]}
 // envelope: each section has a part of the width, the time in it is logarithmic
 const EW={delay:.13,a:.24,h:.13,d:.24,r:.22},SUS=.04,ex=c=>{const x=[0];for(const k of['delay','a','h','d'])x.push(x.at(-1)+EW[k]*u0(EF.find(p=>p[0]===k),c[k]));x.push(x[4]+SUS);x.push(x[5]+EW.r*u0(EF[5],c.r));return x};
@@ -99,7 +101,7 @@ function envTab(){const i=sel.env,c=S.mod.env[i],hue=srcOf('env'+(i+1)).hue,w=wr
   return[wrap('view',nums('env',2),w),wrap('flds',...EF.map(p=>field(p[0],p,()=>c[p[0]],v=>{c[p[0]]=v;commit()},{hue,label:`Envelope ${i+1}: ${p[1]}`})))]}
 function macTab(){return S.mod.mac.map((m,i)=>{const s=srcOf('mac'+(i+1)),n=el(`<input data-k="name${i}" maxlength="16" aria-label="Name of macro ${i+1}" autocomplete="off">`);n.value=m.name;n.onchange=()=>{m.name=n.value.replace(/\s+/g,' ').trim()||'Macro '+(i+1);commit()};const c=S.mod.con.filter(c=>c.src===s.id);
   return wrap('mac',n,field('mac'+i,['','Value','',0,1,v=>Math.round(v*100)+' %',0,0],()=>m.v,v=>{m.v=v;push();changed('mod')},{hue:s.hue,label:m.name}),el(`<small>${c.length?c.map(c=>dstOf(S.mod,c.dst)?.name).join(', '):'No targets'}</small>`))})}
-const srcOpts=()=>SRC.map(s=>[s.id,sname(s)]),dstOpts=c=>[['Controls',DST.filter(d=>d.ctl)],['More targets',DST.filter(d=>!d.ctl)]].map(([n,l])=>[n,l.map(d=>[d.id,d.name])]).concat(S.mod.con.length>1?[['Depth of a connection',S.mod.con.flatMap((q,k)=>q===c?[]:[['c'+q.id,'Depth of '+(k+1)]])]]:[]);
+const srcOpts=()=>SRC.map(s=>[s.id,sname(s)]),dstOpts=c=>[['Controls',DST.filter(d=>d.ctl)],['More targets',DST.filter(d=>!d.ctl&&!d.fx)],['Effects',DST.filter(d=>d.fx)]].map(([n,l])=>[n,l.map(d=>[d.id,d.name])]).concat(S.mod.con.length>1?[['Depth of a connection',S.mod.con.flatMap((q,k)=>q===c?[]:[['c'+q.id,'Depth of '+(k+1)]])]]:[]);
 // matrix: one line for each connection. The name opens the other values of the connection. flt: show only one source or target
 let mrow=0,fresh=0,flt={src:'',dst:''};const HIT={src:(c,v)=>c.src===v||c.via===v,dst:(c,v)=>c.dst===v},FN=()=>({src:srcOpts(),dst:[...DST.map(d=>[d.id,d.name]),...S.mod.con.map((c,k)=>['c'+c.id,'Depth of '+(k+1)])]});
 function drop(c){const q=[...document.querySelectorAll('#modb .who')],i=q.findIndex(e=>e.dataset.k==='row'+c.id);unlink(S.mod,c.id);commit();const n=document.querySelectorAll('#modb .who');(n[Math.min(i,n.length-1)]||$('modb').querySelector('.add'))?.focus()}
@@ -117,6 +119,14 @@ function matTab(){const all=S.mod.con,bad=loops(S.mod),N=FN();for(const k in flt
   // a new connection uses the source and the target that you see
   const add=el(`<button type="button" class="add" data-k="new" aria-label="Add a connection">Add</button>`);add.disabled=all.length>=MAX;add.onclick=()=>{const f=(flt.src?[flt.src]:SRC.map(s=>s.id)).flatMap(s=>(flt.dst?[flt.dst]:['pick',...P.map(p=>p[0])]).map(d=>[s,d])).sort((a,b)=>(b[1]==='pick')-(a[1]==='pick')).find(([s,d])=>!all.some(c=>c.src===s&&c.dst===d));if(!f){flt.src=flt.dst='';return add.onclick()}const n=link(S.mod,...f);if(n){mrow=n.id;fresh=1;commit();$('modb').querySelector(`[data-k="src${n.id}"]`)?.focus();look()}};
   return[wrap('mbar',sel('src','sources'),sel('dst','targets'),add),rows,el(`<p class="foot">${!all.length?'No connections. Drag a source to a control, or select Add.':(show.length<all.length?`${show.length} shown, `:'')+`${all.length} of ${MAX} connections`}</p>`)]}
+// effects in the order of the signal. The silent preview has no effects, so a change does not start it
+const HINT={f:'Lets through a part of the frequencies.',d:'Bends the wave and adds partials.',m:'Chorus: moving copies. Phaser: moving notches.',e:'Repeats the audio signal. Echo strength is different: it brings a tone back from the movement of the particles.',r:'The sound of a room.'};
+const beat=d=>d.replace('.',' dotted').replace('T',' triplet'),fxSet=()=>{push();paintAll()};
+function fxTab(){const s=S.fx;return FX.map(e=>{const on=e.k+'On',ty=e.k+'Type',sw=el(`<button type="button" class="sw" role="switch" data-k="${on}" aria-checked="${!!s[on]}" aria-describedby="h-${e.k}"><i></i><b>${e.name}</b></button>`),head=wrap('fxh',sw);sw.onclick=()=>{s[on]=s[on]?0:1;fxSet()};
+  if(e.types){const c=choice(ty,e.name+' type',Object.entries(e.types),()=>s[ty],v=>s[ty]=v,fxSet);c.firstChild.className='sr';head.append(c)}
+  const f=e.c.map(p=>{if(p[0]==='eTime'&&s.eSync){const c=choice('eDiv','Time',Object.keys(DIV).map(d=>[d,beat(d)]),()=>s.eDiv,v=>s.eDiv=v,fxSet);hang(c,'eTime');return c}return field(p[0],p,()=>s[p[0]],v=>{s[p[0]]=v;fxSet()},{label:`${e.name}: ${p[1]}`,dst:DI[p[0]]===undefined?'':p[0]})});
+  if(e.k==='e')f.push(wrap('cks',check('eSync','Tempo sync',()=>s.eSync,v=>s.eSync=v,fxSet),check('ePp','Ping-pong',()=>s.ePp,v=>s.ePp=v,fxSet)));
+  const g=wrap('fx'+(s[on]?'':' no'),head,el(`<p id="h-${e.k}">${HINT[e.k]}</p>`),wrap('flds',...f));g.setAttribute('role','group');g.setAttribute('aria-label',e.name);return g})}
 // curve of the selected LFO or envelope, with the position of the note in the scene
 function curve(){const c=$('modc');if(!c)return;const b=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!b.width)return;if(c.width!==Math.round(b.width*d)||c.height!==Math.round(b.height*d)){c.width=Math.round(b.width*d);c.height=Math.round(b.height*d)}const x=c.getContext('2d'),W=c.width,H=c.height,q=10*d,cs=getComputedStyle(c),col=cs.color,ink=getComputedStyle(document.body).color,Y=v=>H-q-v*(H-2*q);c.style.setProperty('--h',srcOf(tab+(sel[tab]+1)).hue);
   VM.set({...S.mod,con:[]},{},S.bpm);x.clearRect(0,0,W,H);x.lineWidth=2.5*d;x.lineJoin='round';const m=r.mod,dot=(X,v)=>{x.fillStyle=ink;x.beginPath();x.arc(X,Y(v),5*d,0,7);x.fill()};
@@ -128,7 +138,7 @@ function curve(){const c=$('modc');if(!c)return;const b=c.getBoundingClientRect(
 /* ---- all together ---- */
 function paintAll(){document.querySelectorAll('[data-dst]').forEach(e=>e.classList.contains('ch')||paintTarget(e));document.querySelectorAll('.src').forEach(b=>{const s=srcOf(b.dataset.s);b.querySelector('span').textContent=short(s);b.setAttribute('aria-label',sname(s));b.classList.toggle('used',S.mod.con.some(c=>c.on&&(c.src===s.id||c.via===s.id)))});
   // while a pointer changes a value, the fields stay; only their numbers change
-  const live=[...document.querySelectorAll('#modb :is(.fld,.pt2),#modmenu .fld')].some(e=>e.onpointermove);if(live)document.querySelectorAll('#modb .fld,#modmenu .fld').forEach(e=>e._draw());else{body();if(menu)keep(menu,fill)}document.querySelectorAll('#modb [data-dst]').forEach(paintTarget)}
+  const live=[...document.querySelectorAll('#modb :is(.fld,.pt2,.tg2),#modmenu .fld')].some(e=>e.onpointermove);if(live)document.querySelectorAll('#modb .fld,#modmenu .fld').forEach(e=>e._draw());else{body();if(menu)keep(menu,fill)}document.querySelectorAll('#modb [data-dst]').forEach(paintTarget)}
 export const refresh=()=>{if($('modp'))paintAll()};
 export function wire(a){A=a;$('modt').onclick=()=>toggle(open?0:1);const cs=document.querySelector('.chips');cs.onwheel=v=>{if(v.deltaY&&cs.scrollWidth>cs.clientWidth){v.preventDefault();cs.scrollLeft+=v.deltaY}};$('srca').onclick=()=>allSrc($('srca').getAttribute('aria-expanded')!=='true');$('modx').onclick=()=>{toggle(0);$('modt').focus()};document.querySelectorAll('.src').forEach(chip);document.querySelectorAll('.tgt').forEach(e=>{wireTarget(e);e.onpointerdown=v=>grab(e,v);e.onclick=()=>{if(!arm)menuFor(e)};e.onkeydown=v=>{if(!key(e,v)&&v.key==='Enter'){v.preventDefault();menuFor(e)}}});
   const t=$('modp').querySelector('[role=tablist]');t.onclick=v=>{const b=v.target.closest('[role=tab]');if(b){tab=b.dataset.t;body();paintAll()}};t.onkeydown=v=>{const d={ArrowRight:1,ArrowLeft:-1}[v.key];if(d){v.preventDefault();const i=TABS.findIndex(q=>q[0]===tab);tab=TABS[(i+d+TABS.length)%TABS.length][0];body();$('mt-'+tab).focus()}};menu=null;arm='';document.body.classList.remove('arming');toggle(open);paintAll()}

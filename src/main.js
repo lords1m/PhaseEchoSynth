@@ -5,7 +5,7 @@ import {S,DEF,mf,push,send,run,kick,off,changed,tick,seqMsg,playing,bus,r,TAU} f
 import {P,u0,v0,GAP,NUM} from './params.js';import {NOTE} from './notes.js';
 import {readMidi} from './midi.js';import {cue} from './sim.js';
 import m1 from '../midi/bach-prelude-c.mid';import m2 from '../midi/beethoven-ode-to-joy.mid';import m3 from '../midi/greensleeves.mid';import m4 from '../midi/night-arpeggio.mid';import m6 from '../midi/debussy-clair-de-lune.mid';import m5 from '../midi/low-pulse.mid';
-import {stage} from './scenes.js';import {PR,parse} from './patterns.js';import {library,pack} from './presets.js';import {cleanMod} from './mod.js';import * as MU from './modui.js';
+import {stage} from './scenes.js';import {PR,parse} from './patterns.js';import {library,pack} from './presets.js';import {cleanMod} from './mod.js';import {cleanFx} from './fx.js';import * as MU from './modui.js';
 const $=i=>document.getElementById(i),NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],note=f=>{const m=Math.round(69+12*Math.log2(f/440));return NN[m%12]+(Math.floor(m/12)-1)};
 // melodies: MIDI file and sound settings
 const SOFT={temp:.12,halt:.9,pick:.6},MEL=[[m1,{...SOFT,temp:.16}],[m6,{...SOFT,temp:.1,pick:.7}],[m2,{temp:.4,halt:.97,pick:1.2}],[m3,{...SOFT,temp:.1,pick:.9}],[m4,{temp:.22,halt:.6,pick:.5}],[m5,{temp:.5,halt:.8,pick:.7}]].map(([b,p])=>({song:readMidi(b),p}));
@@ -56,7 +56,7 @@ async function go(v){await run(v);labels();if(!v)document.querySelector('.st.now
 function design(d){cur=d;document.body.dataset.d=d;$('ui').innerHTML=L[d]();$('info').href='info.html?from='+d;document.querySelectorAll('#pick [data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===d));try{show.show(d)}catch(e){console.error(e)}P.forEach(paint);labels();paintSteps();wire();MU.wire({arc,A0,A1});RO.disconnect();RO.observe(document.querySelector('.free'));RO.observe($('cv'));room();try{history.replaceState(null,'','#'+d)}catch{}}
 // v: number of a pattern, 'm' + number of a melody, 'u' + id of your preset
 function choose(v){if(v==='open'){$('preset').value=S.preset;$('file').click();return}const U=v[0]==='u'&&LIB.get(v.slice(1));if(v[0]==='u'&&!U)return;
-  const M=U?U.mel&&MEL.find(o=>o.song.name===U.mel):v[0]==='m'&&MEL[+v.slice(1)],p=U?[0,{...U.set,kind:U.kind,form:U.form,mask:U.mask,mod:U.mod},U.root,U.bpm]:M?[0,M.p,48,M.song.bpm]:PR[+v];S.preset=v;S.song=M?M.song:null;S.mod=cleanMod(p[1].mod);
+  const M=U?U.mel&&MEL.find(o=>o.song.name===U.mel):v[0]==='m'&&MEL[+v.slice(1)],p=U?[0,{...U.set,kind:U.kind,form:U.form,mask:U.mask,mod:U.mod,fx:U.fx},U.root,U.bpm]:M?[0,M.p,48,M.song.bpm]:PR[+v];S.preset=v;S.song=M?M.song:null;S.mod=cleanMod(p[1].mod);S.fx=cleanFx(p[1].fx);
   Object.entries({...DEF,...p[1],vol:S.vol}).forEach(([i,v])=>{if(P.some(q=>q[0]===i))put(i,v)});
   for(const i of['form','mask']){let w=p[1][i];if(w){BY[i]||={v:SEL[i],o:OWN[i]};if(w.t){const o=own(i,w.name,w.t);if(o)OWN[i]=o;w=o?'own':i==='form'?'sine':'point'}pickShape(i,w,1)}else if(BY[i]){OWN[i]=BY[i].o;pickShape(i,BY[i].v,1);BY[i]=null}}
   nt=0;MU.refresh();S.root=p[2];S.bpm=p[3];if(p[1].kind)S.kind=p[1].kind;push();bars();if(U)S.steps=U.steps.map(s=>s&&{...s});else if(!M)S.steps=parse(p[4]);paintSteps();send({tune:{ring:0,f:mf(S.root)}});mark();go(1);
@@ -78,7 +78,7 @@ function wireWaves(){for(const i of['form','mask']){const e=$('w-'+i),c=e.queryS
   const e=$('w-bars'),c=e.querySelector('canvas');let x0,b0;e.querySelector('select').onchange=v=>kind(v.target.value);c.onpointerdown=v=>{v.preventDefault();c.setPointerCapture(v.pointerId);x0=v.clientX;b0=S.str};c.onpointermove=v=>{if(c.hasPointerCapture(v.pointerId))put('str',b0+(v.clientX-x0)/c.clientWidth)};bars(1)}
 function wire(){wireWaves();
   $('play').onclick=()=>go(playing?0:1);$('mel').replaceChildren(...MEL.map((o,i)=>new Option(o.song.name,'m'+i)),new Option('Open a MIDI file…','open'));mine();$('preset').onchange=e=>choose(e.target.value);
-  $('bpm').onchange=e=>{S.bpm=Math.max(40,Math.min(180,Math.round(+e.target.value)||60));labels();push();if(playing)cue()};const tr=d=>{S.root=Math.max(24,Math.min(72,S.root+d));send({tune:{ring:0,f:mf(S.root)}});labels();changed('root');tell("root");if(playing)cue()};$('dn').onclick=()=>tr(-1);$('up').onclick=()=>tr(1);
+  $('bpm').onchange=e=>{S.bpm=Math.max(40,Math.min(180,Math.round(+e.target.value)||60));labels();push();MU.refresh();if(playing)cue()};const tr=d=>{S.root=Math.max(24,Math.min(72,S.root+d));send({tune:{ring:0,f:mf(S.root)}});labels();changed('root');tell("root");if(playing)cue()};$('dn').onclick=()=>tr(-1);$('up').onclick=()=>tr(1);
   document.querySelectorAll('.st').forEach((b,i)=>b.onclick=()=>{if(S.song){choose('0');return}S.steps[i]=S.steps[i]?null:{...brush};paintSteps()});
   document.querySelectorAll('.pad').forEach(e=>{const k=+e.dataset.k,force=v=>{if(cur!=='orbit'){const b=e.getBoundingClientRect();return 1-(v.clientY-b.top)/b.height}const b=e.ownerSVGElement.getBoundingClientRect(),z=800/b.width,x=(v.clientX-b.left)*z-400,y=(v.clientY-b.top)*z-14-CY;return(Math.hypot(x,y)-R0)/(R1-R0)};
     e.onpointerdown=v=>{v.preventDefault();try{e.setPointerCapture(v.pointerId)}catch{}hit(k,force(v),v.pointerId)};e.onpointerup=e.onpointercancel=v=>lift(v.pointerId);e.oncontextmenu=v=>v.preventDefault();e.onkeydown=v=>{if(v.key==='Enter'&&!v.repeat)hit(k,v.shiftKey?.44:.78,'e'+k)};e.onkeyup=()=>lift('e'+k)});
@@ -97,7 +97,7 @@ bus.note=i=>{const o=S.song,e=playing&&o&&o.ev[i];if(e)lamp(Math.floor(e.t%o.bar
 $('pick').onclick=e=>{const d=e.target.dataset.go;if(d)design(d)};
 // preset manager. The output level is not part of a preset.
 const LIB=library(P.filter(p=>p[0]!=='vol').map(p=>[p[0],p[3],p[4],DEF[p[0]]])),lb=$('lb');let edit='',back=null,ltab='u',more='',kept=''; // ltab: open list, more: preset with open actions, kept: the sound at the last load or save
-const snap=()=>{const c=i=>SEL[i]==='own'?{name:OWN[i].name,t:OWN[i].src}:SEL[i];return{set:Object.fromEntries(P.filter(p=>p[0]!=='vol').map(p=>[p[0],S[p[0]]])),kind:S.kind,form:c('form'),mask:c('mask'),root:S.root,bpm:S.bpm,steps:S.steps,mel:S.song?S.song.name:'',mod:S.mod}};
+const snap=()=>{const c=i=>SEL[i]==='own'?{name:OWN[i].name,t:OWN[i].src}:SEL[i];return{set:Object.fromEntries(P.filter(p=>p[0]!=='vol').map(p=>[p[0],S[p[0]]])),kind:S.kind,form:c('form'),mask:c('mask'),root:S.root,bpm:S.bpm,steps:S.steps,mel:S.song?S.song.name:'',mod:S.mod,fx:S.fx}};
 const mark=()=>kept=JSON.stringify(snap()),isNew=()=>kept!==JSON.stringify(snap());
 const LOST=' The browser cannot keep it after you close the page. Export your presets to a file.';
 function mine(){const g=$('mine');g.replaceChildren(...LIB.all.map(p=>new Option(p.name,'u'+p.id)));g.hidden=!LIB.all.length;if(S.preset[0]==='u'&&!LIB.get(S.preset.slice(1)))S.preset='';$('preset').value=S.preset}
