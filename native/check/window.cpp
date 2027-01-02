@@ -95,6 +95,8 @@ struct Host : juce::AudioProcessorListener {
 };
 static const std::string TEMPTEXT = "document.querySelector('#c-temp output').textContent";
 
+// selects a design in the menu
+static std::string design(const std::string& d) { return "(()=>{const s=document.getElementById('dsg');s.value='" + d + "';s.dispatchEvent(new Event('change'));return document.body.dataset.d})()"; }
 static const std::string STEPS = "document.getElementById('play').textContent+' '+document.getElementById('play').getAttribute('aria-pressed')";
 
 static void start(Host& h) { h.open(); EXPECT(h.until("!!document.getElementById('grip')", "true", 25000)); } // the page has the data of the instrument
@@ -256,7 +258,7 @@ TEST("designs: pictures, close and open, project of the host") {
   std::cout << "    graphics: " << h.js("(()=>{const g=document.createElement('canvas').getContext('webgl2'),x=g&&g.getExtension('WEBGL_debug_renderer_info');return g?g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER):'no WebGL'})()") << std::endl;
   // four designs
   for (const char* d : {"accel", "orbit", "pins", "glass"}) {
-    h.js(std::string("document.querySelector('[data-go=") + d + "]').click()");
+    h.js(design(d));
     EXPECT(h.until("document.body.dataset.d", d)); EXPECT(h.until("!!document.querySelector('#c-temp output')"));
     h.note(57, true);
     std::this_thread::sleep_for(std::chrono::milliseconds(3000 * slow()));
@@ -265,17 +267,29 @@ TEST("designs: pictures, close and open, project of the host") {
     EXPECT(picture(d).empty());
     h.note(57, false);
   }
+  // presets first, designs in a menu; the host sets the tempo; no value touches its ring; the panel shows most of the effects beside the picture
+  EXPECT(h.js("[...document.getElementById('pick').children].map(e=>e.id||e.className).join()") == "lib,dsg,info");
+  EXPECT(h.js("document.getElementById('bpm').disabled+' '+document.querySelector('.bpm').textContent.trim()") == "true Host tempo  BPM");
+  h.js("document.getElementById('modt').click(),document.getElementById('mt-fx').click()");
+  for (const char* d : {"glass", "orbit", "pins", "accel"}) {
+    h.js(design(d));
+    EXPECT_MSG(h.until("(()=>{const b=document.getElementById('modb').getBoundingClientRect(),p=document.getElementById('modp').getBoundingClientRect(),f=document.querySelector('.free').getBoundingClientRect();return[...document.querySelectorAll('.fx')].filter(e=>e.getBoundingClientRect().bottom<=b.bottom+8).length>=3&&f.width>200&&f.right<=p.left+1})()"), d);
+    EXPECT_MSG(h.js("[...document.querySelectorAll('.dial')].every(e=>{const r=document.createRange();r.selectNodeContents(e.querySelector('output'));return r.getBoundingClientRect().width<e.querySelector('.t').getBoundingClientRect().width-8})") == "true", d);
+  }
+  h.js("document.getElementById('mt-lfo').click()");
+  EXPECT(h.js("getComputedStyle(document.getElementById('modp'),'::after').content").find("More targets") != std::string::npos);
+  h.js("document.getElementById('modt').click()");
   // small window: all controls are there without scrolling, and the picture comes back after the new size
   const auto size = onMain([&] { const juce::Point<int> s(h.e->getWidth(), h.e->getHeight()); h.e->setSize(900, 600); return s; });
   EXPECT(h.until("innerWidth", "900"));
   for (const char* d : {"accel", "orbit", "pins", "glass"}) {
-    h.js(std::string("document.querySelector('[data-go=") + d + "]').click()");
+    h.js(design(d));
     EXPECT_MSG(h.until("document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth"), d);
   }
   EXPECT(picture("small").empty());
   onMain([&] { h.e->setSize(size.x, size.y); return 0; });
   // information page and back
-  h.js("document.querySelector('[data-go=orbit]').click()");
+  h.js(design("orbit"));
   h.js("document.getElementById('info').click()");
   EXPECT(h.until("!!document.getElementById('back')", "true", 9000));
   h.js("document.getElementById('back').click()");

@@ -75,7 +75,7 @@ Options for step 5:
 - **Program**: has its own tempo and **Start**. **Options** at the top has the sound device (Windows Audio, also exclusive and low latency, or DirectSound) and the MIDI inputs. At the first start all MIDI inputs are on.
 - **Automation**: 39 parameters: the 12 controls, all other targets of the modulation, the four macros, **Sequencer** and **MPE**, with the same ranges, names and texts as in the window. Their ids never change.
 - **Presets**: in `%APPDATA%\PhaseEchoSynth\phase-echo-presets.json`. All instances and the program use the same file. It has the format of **Export all** in the web version, and both can read the files of the other. Two open windows do not overwrite the presets of each other. The project of the DAW stores the whole sound, also without a preset.
-- **Window**: the first size fits on your screen, and the project keeps a size that you choose. From 900 × 600, all controls are there without scrolling; the smallest size is 640 × 460.
+- **Window**: the first size fits on your screen, and the project keeps a size that you choose. From 900 × 600, all controls are there without scrolling; the smallest size is 640 × 460. The menu **Design** at the top changes the look.
 - **Bypass** in the DAW stops all notes.
 - **Without WebView2**: the window shows a message, a link and simple controls. The sound is complete.
 

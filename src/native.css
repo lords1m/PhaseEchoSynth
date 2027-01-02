@@ -4,6 +4,23 @@
 #play[aria-pressed]{display:flex;align-items:center;justify-content:center;gap:var(--s2)}#play[aria-pressed]::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor}#play[aria-pressed=true]::before{background:currentColor}
 #play[aria-pressed=false]{--sur:inherit;color:var(--ink)}#play[aria-pressed=false]:hover{--ink:inherit}
 
+/* navigation: presets first, then the menu of the designs */
+#pick #lib{margin-left:0}.dsg{display:flex;align-items:center;gap:var(--s2);margin-left:auto;color:var(--ink2);font-size:var(--t2)}.dsg select{color:var(--ink);min-width:132px}
+@media (min-width:760px){#pick{padding-right:max(100px,9vw)}}
+/* the host sets the tempo: a value, not a field */
+.host .bpm input{background:none;color:var(--ink2);opacity:1;width:auto;field-sizing:content;min-width:34px;cursor:default}
+/* the targets below the panel have a heading */
+.modp{grid-template-rows:auto minmax(0,1fr) auto auto}.modp::after{content:"More targets";font-size:var(--t2);line-height:1.1;color:var(--ink2)}.modp .tgs{order:1}body:not(.arming,.arming2) .modp:has(.tb-mat)::after,.modp:has(.tb-fx)::after{display:none}
+/* a wide panel shows two effects in a row, and their explanation is in the tooltip of the switch */
+@container (min-width:455px){#modb.tb-fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s5);align-content:start}.fx .flds{grid-template-columns:repeat(2,minmax(0,1fr))}.fx:nth-child(2){border-top:0;padding-top:0}.fx p{display:none}.fxh{gap:var(--s1)}.fxh .ch{flex:0 1 92px}.sw{gap:6px}.sw b{white-space:nowrap;font-size:var(--t2)}.fxh select{padding:0 18px 0 6px;background-position:calc(100% - 11px) 55%,calc(100% - 6px) 55%}.fx .fld{letter-spacing:-.02em}}
+/* Large window: the panel has the height of the picture, and the picture moves into the rest */
+@media (min-width:1200px) and (min-height:640px) and (min-aspect-ratio:1/1){[data-d=glass]{--pw:clamp(340px,29vw,480px)}[data-d=glass] .modp{height:100%}.modopen[data-d=glass] .free{margin-right:calc(var(--pw) + 36% - 206px)}
+[data-d=pins]{--pw:clamp(370px,31vw,500px)}body[data-d=pins] .modp{grid-area:2/1/5/2;justify-self:end;align-self:stretch;width:var(--pw);margin:0}.modopen[data-d=pins] .free{margin-right:calc(var(--pw) + var(--s3))!important}.modopen[data-d=pins] .waves{display:grid}}
+@media (min-width:900px) and (max-width:1199px) and (min-height:720px) and (min-aspect-ratio:1/1){body:is([data-d=glass],[data-d=pins]) .modp{height:70%;max-height:70%}.modopen:is([data-d=glass],[data-d=pins]) .free{height:30%}[data-d=accel]{--pw:clamp(496px,50vw,600px)}}
+
+/* Glass: the longest value does not touch its ring */
+@media (min-width:900px) and (max-height:859px) and (min-aspect-ratio:1/1){[data-d=glass] .side .dial output{font-size:12.5px;letter-spacing:-.02em;word-spacing:-1px}}
+
 /* Low or narrow window: the controls come first, the picture is small. From 900 × 600, all controls are there without scrolling */
 @media (max-width:899px) and (min-aspect-ratio:1/1),(max-height:639px) and (min-aspect-ratio:1/1),(max-width:1199px) and (max-height:719px) and (min-aspect-ratio:1/1){
 body{--up:max(0px,100vh - 460px);--pic:clamp(160px,31vw,420px);padding-bottom:50px;--low:calc(100dvh - 96px)}.modopen{--pic:max(36vw,350px)}.modp{width:var(--pic)}.modp header{gap:0}.modp header button{flex:none;padding:0 4px;font-size:13px}html{scroll-padding:58px 0 56px}
@@ -19,7 +36,7 @@ div.pads{padding:var(--s1) var(--s3);gap:6px}[data-d=accel] .pad,[data-d=pins] .
 [data-d=orbit] .info{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px;padding:0 var(--s3)}.line{min-height:clamp(38px,38px + var(--up)*.05,48px)}.line .nm,.line output{font-size:13px;white-space:nowrap}.line .tr{height:20px}.arc{width:min(100%,62vh)}
 .kn{grid-template-columns:repeat(6,minmax(0,1fr));gap:0 6px;padding:0 var(--s3)}.knob{--kn:min(100%,clamp(36px,36px + var(--up)*.19,72px));padding-top:12px}.knob .nm,.knob output{font-size:13px;line-height:1.15}.knob .nm{margin-top:0;white-space:nowrap}}
 @media (max-width:899px) and (min-aspect-ratio:1/1) and (any-pointer:fine),(max-height:639px) and (min-aspect-ratio:1/1) and (any-pointer:fine),(max-width:1199px) and (max-height:719px) and (min-aspect-ratio:1/1) and (any-pointer:fine){body{--hit:36px;--hit2:38px}}
-@media (max-width:819px) and (min-aspect-ratio:1/1){body{--pic:clamp(160px,25vw,420px)}.bpm{font-size:0;gap:0}.bpm input{font-size:var(--t2);width:40px}.bpm::after{content:"BPM";font-size:var(--t1);margin-left:4px}.pitch button{width:32px}
-.dial .nm,.knob .nm{font-size:12px;white-space:normal;line-height:1.05;min-height:25px}.fader .nm{font-size:11.5px;letter-spacing:-.03em}.line :is(.nm,output){font-size:12px;letter-spacing:-.02em}[data-d=orbit] .info{column-gap:14px}}
+@media (max-width:819px) and (min-aspect-ratio:1/1){body{--pic:clamp(160px,25vw,420px)}.bpm{font-size:0;gap:0}.bpm input{font-size:var(--t2);width:40px}.bpm::after{content:"BPM";font-size:var(--t1);margin-left:4px}.host .bpm::before{content:"Host";font-size:var(--t1)}.pitch button{width:32px}
+.dial output{font-size:12px;letter-spacing:-.03em;word-spacing:-1px}[data-d=glass] .side .dial{--kn:min(100%,58px)}.dial .nm,.knob .nm{font-size:12px;white-space:normal;line-height:1.05;min-height:25px}.fader .nm{font-size:11.5px;letter-spacing:-.03em}.line :is(.nm,output){font-size:12px;letter-spacing:-.02em}[data-d=orbit] .info{column-gap:14px}}
 /* the smallest windows with an open panel: the controls have more rows */
 @media (max-width:819px) and (min-aspect-ratio:1/1){.modopen .steps{grid-template-columns:repeat(8,minmax(0,1fr))!important}.modopen .kn{grid-template-columns:repeat(4,minmax(0,1fr))}.modopen .fd{grid-template-columns:repeat(6,minmax(0,1fr))}.modopen[data-d=orbit] .info{grid-template-columns:repeat(2,minmax(0,1fr))}.modopen[data-d=glass] .side .dial{grid-column:span 2}.modopen .pad small{font-size:11px}.modopen .pad b{font-size:16px}}

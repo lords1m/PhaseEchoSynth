@@ -1,6 +1,6 @@
 // Modulation panel: sources, connections at the controls, menu of a control, LFOs, envelopes, macros and matrix.
 // All lists come from the registry in mod.js. A target is each element with data-dst: a control, a chip in the panel or a field.
-import {S,push,changed,r} from './sim.js';import {P,FX,u0,v0} from './params.js';import {delayTime} from './fx.js';import {tempo} from './native.js';
+import {S,push,changed,r} from './sim.js';import {P,FX,u0,v0} from './params.js';import {delayTime} from './fx.js';import {NATIVE,tempo} from './native.js';
 import {SRC,DST,LF,EF,CON,SHAPES,MODES,DIV,MAX,makeMods,srcOf,dstOf,link,unlink,loops} from './mod.js';
 const $=i=>document.getElementById(i),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild},esc=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),depth=v=>CON[5](v);
 const WHEN={run:'',kick:'per kick',cloud:'per kick'},WHY={run:'',kick:'This target takes its value at the kick.',cloud:'This target takes its value at the kick, when the kick starts a new cloud (first kick, strength from 2 Hz, MIDI notes).'};
@@ -122,7 +122,7 @@ function matTab(){const all=S.mod.con,bad=loops(S.mod),N=FN();for(const k in flt
 // effects in the order of the signal. The silent preview has no effects, so a change does not start it
 const HINT={f:'Lets through a part of the frequencies.',d:'Bends the wave and adds partials.',m:'Chorus: moving copies. Phaser: moving notches.',e:'Repeats the audio signal. Echo strength is different: it brings a tone back from the movement of the particles.',r:'The sound of a room.'};
 const beat=d=>d.replace('.',' dotted').replace('T',' triplet'),fxSet=()=>{push();paintAll()};
-function fxTab(){const s=S.fx;return FX.map(e=>{const on=e.k+'On',ty=e.k+'Type',sw=el(`<button type="button" class="sw" role="switch" data-k="${on}" aria-checked="${!!s[on]}" aria-describedby="h-${e.k}"><i></i><b>${e.name}</b></button>`),head=wrap('fxh',sw);sw.onclick=()=>{s[on]=s[on]?0:1;fxSet()};
+function fxTab(){const s=S.fx;return FX.map(e=>{const on=e.k+'On',ty=e.k+'Type',sw=el(`<button type="button" class="sw" role="switch" data-k="${on}" aria-checked="${!!s[on]}" aria-describedby="h-${e.k}"><i></i><b>${e.name}</b></button>`),head=wrap('fxh',sw);if(NATIVE)sw.title=HINT[e.k];sw.onclick=()=>{s[on]=s[on]?0:1;fxSet()};
   if(e.types){const c=choice(ty,e.name+' type',Object.entries(e.types),()=>s[ty],v=>s[ty]=v,fxSet);c.firstChild.className='sr';head.append(c)}
   const f=e.c.map(p=>{if(p[0]==='eTime'&&s.eSync){const c=choice('eDiv','Time',Object.keys(DIV).map(d=>[d,beat(d)]),()=>s.eDiv,v=>s.eDiv=v,fxSet);hang(c,'eTime');return c}return field(p[0],p,()=>s[p[0]],v=>{s[p[0]]=v;fxSet()},{label:`${e.name}: ${p[1]}`,dst:DI[p[0]]===undefined?'':p[0]})});
   if(e.k==='e')f.push(wrap('cks',check('eSync','Tempo sync',()=>s.eSync,v=>s.eSync=v,fxSet),check('ePp','Ping-pong',()=>s.ePp,v=>s.ePp=v,fxSet)));
