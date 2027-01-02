@@ -1,0 +1,40 @@
+name: Native
+
+# VST3 plugin and Windows program: build, tests, files to download
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['native/**', 'src/**', 'scripts/**', 'build.mjs', 'package-lock.json', '.github/workflows/native.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Configure
+        run: cmake -S native -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Tests of the web version
+        run: npm test
+      - name: Tests of the engine and comparison with the JavaScript engine
+        run: ctest --test-dir build -C Release --output-on-failure -V
+      - name: Time of the kernel and of the player
+        run: build/Release/pes-render.exe bench
