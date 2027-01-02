@@ -13,9 +13,9 @@ Each control changes the part of the scene that does the same function.
 
 | Control | Glass | Accelerator | Orbit | Pins |
 |---|---|---|---|---|
-| Speed spread | height of the bead band | thickness of the beam | width of the ice ring | area of the raised pins |
-| Speed groups | number of bead bands | number of beams | number of ice rings | number of pin circles |
-| Group spacing | space between the bands | space between the beams | space between the rings | space between the circles |
+| Speed spread | thickness of the bead layer | thickness of the beam | width of the ice ring | area of the raised pins |
+| Speed groups | number of bead layers | number of beams | number of ice rings | number of pin circles |
+| Group spacing | space between the layers | space between the beams | space between the rings | space between the circles |
 | Echo strength, time, number | second impulse: beads gather again | second impulse: bunches come back | second impulse: peaks at the edge come back | second impulse: peaks in the pins come back |
 | Partial shift | waves in the liquid change their form | bright parts of the beam change their form | peaks at the edge change their form | waves in the brass pins change their form |
 | Diffusion | beads spread, liquid becomes flat | beam becomes wider and even | ice spreads, edge becomes flat | brass pins become level |
@@ -23,7 +23,7 @@ Each control changes the part of the scene that does the same function.
 | Hold strength | two electromagnets | two jaws | two shepherd moons | two brake shoes |
 | Pickup width | microphone head | length of the monitor | size of the moon | microphone head |
 | Output level | meter, knob, lamp | meter, knob, lamp | light of the moon | meter, knob, lamp |
-| Impulse shape | curve of the beads after an impulse | which particles become fast and slow | curve of the ice after an impulse | curve of the pins after an impulse |
+| Impulse shape | curve of the beads around the axis after an impulse | which particles become fast and slow | curve of the ice after an impulse | curve of the pins after an impulse |
 | Pickup shape | copper contour in the liquid ring | copper contour around the ring | orange contour at the edge | copper contour between the pins |
 
 **Impulse shape** is the force curve for one turn of the ring. **Pickup shape** is the contour that reads the density all around the ring. Select a shape or draw it. For the pickup you can also open a sound file: the program uses one period of its loudest part. The voice shapes are correct near A3, because the contour stays the same for all notes.
@@ -41,9 +41,13 @@ Each control changes the part of the scene that does the same function.
 
 **Partial shift** moves the partials from the harmonic series (0 %) to the partials of a body (100 %). The ratios of the metal bar (free ends), the metal plate (supported edges, sides 1.4 : 1) and the drumhead come from their equations. The stiff string uses the inharmonicity B = 0.002. The bell uses typical values of a tuned church bell; above partial 12 they are an estimate. The strike note is the pitch, and the hum is one octave lower. The liquid, the light, the edge and the brass pins show the wave that the pickup reads. The beads, the beam, the ice and the steel pins show the particles.
 
+In **Glass**, the beads fill the inside of the vessel. The angle around the axis is the place on the ring, and the height is the speed. The distance from the axis has no function in the sound: the beads drift from the glass through the centre and back, in the slow motion of the ring. **Hold strength** brakes this drift too.
+
 A pattern can use its own shapes. When you select a different pattern, your shapes come back.
 
 The scene follows the sound that you hear: each impulse, the lights of the steps and the meter wait for the output delay that the browser reports (for example with a wireless headphone). In a melody, the scene shows the newest note, and of a chord the highest note. When this note is over, the scene shows the loudest note that you still hear. The meter shows the level of all notes together.
+
+The sound of an impulse starts at once. The picture takes about 0.3 seconds to go from the old to the new order of the particles, and less when the impulses follow each other fast.
 
 When there is no sound, the scene shows a silent preview with the current settings. The pin picture includes diffusion only after the last impulse.
 
