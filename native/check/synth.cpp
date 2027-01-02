@@ -1,8 +1,10 @@
 // Tests of the instrument without JUCE: blocks, MIDI, transport, parameters.
 #include "check.h"
 #include "../engine/synth.h"
+#include <array>
 #include <chrono>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <random>
 using namespace pes;

@@ -1,7 +1,9 @@
 // Tests of the plugin through the interface of JUCE, as a host uses it.
 #include "check.h"
 #include "../plugin/Processor.h"
+#include <atomic>
 #include <cmath>
+#include <thread>
 using namespace pes;
 
 struct Head final : juce::AudioPlayHead { PositionInfo p; juce::Optional<PositionInfo> getPosition() const override { return p; } };

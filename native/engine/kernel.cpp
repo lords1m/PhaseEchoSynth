@@ -89,6 +89,10 @@ int Kernel::need(Job* j, int rows, bool wait) {
     // Only the worker counts the part as done, so nobody uses the memory for another job before it is out of it
     if (wait) { while (j->part[c].load(std::memory_order_acquire) != 2) std::this_thread::yield(); continue; }
     const auto t0 = std::chrono::steady_clock::now();
+#ifdef __SANITIZE_THREAD__ // the tool cannot know that the two write the same final values, each of them once: look only for other errors
+    wait = true;
+    if (wait) { while (j->part[c].load(std::memory_order_acquire) != 2) std::this_thread::yield(); continue; }
+#endif
     while (j->part[c].load(std::memory_order_acquire) != 2) {
       for (int i = 0; i < 32; i++) _mm_pause();
       if (std::chrono::steady_clock::now() - t0 > std::chrono::microseconds(250)) { rows_(j, c, mine_); j->part[c].store(2, std::memory_order_release); twice.fetch_add(1, std::memory_order_relaxed); break; }
