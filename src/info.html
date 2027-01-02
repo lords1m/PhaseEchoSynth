@@ -87,7 +87,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </ul>
 <ol class="steps">
 <li><svg viewBox="0 0 200 200" role="img" aria-label="Ring mit gleichmäßig verteilten Teilchen, kein Ton"><use href="#s1"/></svg><div><h3>Gleichmäßige Verteilung</h3><p>Die Teilchen sind gleichmäßig auf dem Ring verteilt. Die Dichte ist überall gleich. Man hört nichts.</p></div></li>
-<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring nach dem Stoß, Pfeile zeigen schnelle und langsame Teilchen"><use href="#s2"/></svg><div><h3>Stoß</h3><p>Ein Pad oder ein Step löst einen Stoß aus. Der Stoß ändert die Geschwindigkeit jedes Teilchens. Die Änderung hängt vom Ort des Teilchens ab. Einige Teilchen werden schneller, andere Teilchen werden langsamer.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring nach dem Stoß, Pfeile zeigen schnelle und langsame Teilchen"><use href="#s2"/></svg><div><h3>Stoß</h3><p>Ein Trigger oder ein Step löst einen Stoß aus. Der Stoß ändert die Geschwindigkeit jedes Teilchens. Die Änderung hängt vom Ort des Teilchens ab. Einige Teilchen werden schneller, andere Teilchen werden langsamer.</p></div></li>
 <li><svg viewBox="0 0 200 200" role="img" aria-label="Ring mit einer dichten Stelle"><use href="#s3"/></svg><div><h3>Drift</h3><p>Schnelle Teilchen holen langsame Teilchen ein. Diese Bewegung heißt Drift. Die Drift erzeugt dichte Stellen.</p></div></li>
 <li><svg viewBox="0 0 200 200" role="img" aria-label="Der Ring dreht sich, die dichte Stelle ist am Abnehmer"><use href="#s4"/></svg><div><h3>Ton</h3><p>Der Ring dreht sich mit der Tonhöhe. Bei 220 Hz dreht er sich 220-mal pro Sekunde. Die dichten Stellen laufen am Abnehmer vorbei. Der Abnehmer macht aus den Änderungen der Dichte den Ton.</p></div></li>
 <li><svg viewBox="0 0 200 200" role="img" aria-label="Schnelle und langsame Teilchen sind auf dem ganzen Ring gemischt, der Ton ist leise"><use href="#s5"/></svg><div><h3>Ausklingen</h3><p>Die Drift geht weiter. Die Teilchen laufen auseinander, und die dichten Stellen verschwinden. Der Ton wird leise.</p></div></li>
@@ -97,7 +97,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <section id="de-echo">
 <h2>Das Echo</h2>
 <p>Nach dem Stoß hängen Ort und Geschwindigkeit der Teilchen zusammen. Dieser Zusammenhang ist die Ordnung. Nach dem Ausklingen ist die Ordnung nicht weg. Sie steckt in den Geschwindigkeiten der Teilchen. Ein zweiter Stoß kann sie zurückholen. Dann entstehen neue dichte Stellen, und man hört ein Echo.</p>
-<p>Die Zahl <var>k</var> ist die Nummer des Pads. Ein Stoß mit <var>k</var> = 2 erzeugt zwei dichte Stellen auf dem Ring. Beispiel: Der erste Stoß hat <var>k</var> = 1. Nach der Zeit <var>T</var> folgt ein Stoß mit <var>k</var> = 2. Das Echo kommt um die Zeit <var>T</var> nach dem zweiten Stoß.</p>
+<p>Die Zahl <var>k</var> ist die Nummer des Triggers. Ein Stoß mit <var>k</var> = 2 erzeugt zwei dichte Stellen auf dem Ring. Beispiel: Der erste Stoß hat <var>k</var> = 1. Nach der Zeit <var>T</var> folgt ein Stoß mit <var>k</var> = 2. Das Echo kommt um die Zeit <var>T</var> nach dem zweiten Stoß.</p>
 <figure>
 <svg class="time" role="img" aria-label="Zeitachse: Stoß 1, nach der Zeit T Stoß 2, nach der Zeit T das Echo">
 <svg x="0" y="82" width="100%" height="118" viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#ec"/></svg>
@@ -108,7 +108,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </svg>
 <figcaption>Die Fläche zeigt die Lautstärke. Die Werte kommen aus der Klang-Engine: 1,5 Hz für Stoß 1, 0,6 Hz für Stoß 2 und <var>T</var> = 1 s. Vor dem Echo gibt es schwächere Echos.</figcaption>
 </figure>
-<p>Der zweite Stoß muss schwächer als 2 Hz sein. Ab 2 Hz verteilt der Stoß die Teilchen zuerst wieder gleichmäßig, und die alte Ordnung ist weg. Die Designs <span lang="en">Accelerator</span> und <span lang="en">Pins</span> zeigen die Stärke in Hz auf dem Pad.</p>
+<p>Der zweite Stoß muss schwächer als 2 Hz sein. Ab 2 Hz verteilt der Stoß die Teilchen zuerst wieder gleichmäßig, und die alte Ordnung ist weg. Die Designs <span lang="en">Accelerator</span> und <span lang="en">Pins</span> zeigen die Stärke in Hz auf dem Trigger.</p>
 <p>Diffusion ändert die Geschwindigkeiten zufällig. Deshalb schwächt sie das Echo.</p>
 <h3>Echo in jeder Note</h3>
 <p>Mit <b lang="en">Echo strength</b> über 0 % folgt jeder Note von selbst ein zweiter Stoß. Er löscht die Ordnung nicht, auch nicht nach einem starken Stoß oder in einer Melodie. Der Ton klingt aus und kehrt dann zurück. Hältst du die Note, bremst <b lang="en">Hold strength</b> erst beim Echo. Kommt auf derselben Stimme vorher eine neue Note, entfällt das Echo der alten.</p>
@@ -123,7 +123,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <!--if Group spacing--><tr><th scope="row"><b lang="en">Group spacing</b><span>0–16 Hz</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt den Abstand zwischen den Geschwindigkeiten der Gruppen. Die Ordnung kehrt nach 1/Abstand Sekunden zurück.</td><td data-h="Wirkung auf den Klang">Bei einem Abstand von 2 Hz kehrt der Ton nach 0,5 s zurück. Das gilt für <b lang="en">Drift rate</b> 1.</td></tr><!--end-->
 <tr><th scope="row"><b lang="en">Diffusion</b><span>0–4</span></th><td data-h="Vorgang im Ring">Der Regler ändert die Geschwindigkeiten zufällig. Er löscht die Ordnung.</td><td data-h="Wirkung auf den Klang">Mehr Diffusion macht den Ton kürzer und das Echo schwächer.</td></tr>
 <tr><th scope="row"><b lang="en">Drift rate</b><span>−1 bis 2</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt das Tempo der Drift. Bei einem negativen Wert läuft die Drift rückwärts.</td><td data-h="Wirkung auf den Klang">Ein höheres Tempo macht den Ton kürzer.</td></tr>
-<tr><th scope="row"><b lang="en">Hold strength</b><span>0–100 %</span></th><td data-h="Vorgang im Ring">Der Regler bremst die Drift, solange du ein Pad hältst. In einer Melodie bremst er sie für die Dauer jeder Note.</td><td data-h="Wirkung auf den Klang">Der Ton bleibt länger.</td></tr>
+<tr><th scope="row"><b lang="en">Hold strength</b><span>0–100 %</span></th><td data-h="Vorgang im Ring">Der Regler bremst die Drift, solange du einen Trigger hältst. In einer Melodie bremst er sie für die Dauer jeder Note.</td><td data-h="Wirkung auf den Klang">Der Ton bleibt länger.</td></tr>
 <tr><th scope="row"><b lang="en">Echo strength</b><span>0–200 %</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt die Stärke des zweiten Stoßes. 0 % schaltet ihn aus. Bei 100 % ist das erste Echo am stärksten, für jede Echozeit.</td><td data-h="Wirkung auf den Klang">Der Ton kehrt nach dem Ausklingen zurück. Über 100 % wird das Echo anders gefärbt und verteilt sich auf mehrere Echos.</td></tr>
 <tr><th scope="row"><b lang="en">Echo time</b><span>0,1–2 s</span></th><td data-h="Vorgang im Ring">Der Regler bestimmt die Zeit <var>T</var> zwischen den zwei Stößen.</td><td data-h="Wirkung auf den Klang">Eine längere Zeit lässt den Ton später zurückkehren.</td></tr>
 <tr><th scope="row"><b lang="en">Echo number</b><span>2–6</span></th><td data-h="Vorgang im Ring">Der zweite Stoß hat die Zahl des ersten, mal diesen Wert <var>n</var>.</td><td data-h="Wirkung auf den Klang">Das Echo kommt um <var>T</var>/(<var>n</var> − 1) nach dem zweiten Stoß. Bei einer größeren Zahl klingt es höher.</td></tr>
@@ -135,7 +135,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 
 <section id="de-shapes">
 <h2>Formen</h2>
-<h3 lang="en">Kick shape</h3>
+<h3 lang="en">Impulse shape</h3>
 <p>Diese Form bestimmt, wie der Stoß die Geschwindigkeit an jedem Ort ändert. Die Liste enthält <b lang="en">Sine</b>, <b lang="en">Sawtooth</b>, <b lang="en">Square</b>, <b lang="en">Pulse</b> und <b lang="en">Double wave</b>. Du kannst die Form auch zeichnen.</p>
 <h3 lang="en">Pickup shape</h3>
 <p>Diese Form bestimmt, wo der Abnehmer die Dichte liest. <b lang="en">Point</b> liest einen Ort, <b lang="en">Two heads</b> liest zwei Orte. <b lang="en">Half ring</b> liest eine Hälfte des Rings. <b lang="en">Organ</b> liest die Teiltöne 1, 2, 3, 4, 6 und 8. Du kannst die Form auch zeichnen.</p>
@@ -149,14 +149,14 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <h2>Modulation</h2>
 <p>Eine Quelle bewegt einen Regler. Du ziehst die Quelle auf den Regler. Ohne Ziehen geht es auch: Wähle zuerst die Quelle und dann den Regler. Der Regler zeigt den Bereich in der Farbe der Quelle und den aktuellen Wert als Punkt.</p>
 <table class="ctl"><thead><tr><th scope="col">Quelle</th><th scope="col">Verlauf</th><th scope="col">Verwendung</th></tr></thead><tbody>
-<tr><th scope="row"><b lang="en">LFO 1–3</b></th><td data-h="Verlauf">Eine Schwingung wiederholt sich, frei oder im Takt.</td><td data-h="Verwendung"><b lang="en">Free</b> läuft für alle Noten gemeinsam. <b lang="en">Retrigger</b> beginnt bei jedem Kick. <b lang="en">One shot</b> läuft einmal.</td></tr>
-<tr><th scope="row"><b lang="en">Env 1–2</b></th><td data-h="Verlauf">Die Hüllkurve beginnt bei jedem Kick und endet mit dem Loslassen.</td><td data-h="Verwendung">Ein Step hat kein Loslassen. Er durchläuft die Kurve bis zum Ende von <b lang="en">Decay</b> und klingt dann aus.</td></tr>
+<tr><th scope="row"><b lang="en">LFO 1–3</b></th><td data-h="Verlauf">Eine Schwingung wiederholt sich, frei oder im Takt.</td><td data-h="Verwendung"><b lang="en">Free</b> läuft für alle Noten gemeinsam. <b lang="en">Retrigger</b> beginnt bei jedem Stoß. <b lang="en">One shot</b> läuft einmal.</td></tr>
+<tr><th scope="row"><b lang="en">Env 1–2</b></th><td data-h="Verlauf">Die Hüllkurve beginnt bei jedem Stoß und endet mit dem Loslassen.</td><td data-h="Verwendung">Ein Step hat kein Loslassen. Er durchläuft die Kurve bis zum Ende von <b lang="en">Decay</b> und klingt dann aus.</td></tr>
 <tr><th scope="row"><b lang="en">Macro 1–4</b></th><td data-h="Verlauf">Du stellst den Wert selbst ein.</td><td data-h="Verwendung">Ein Regler bewegt mehrere Ziele.</td></tr>
-<tr><th scope="row"><b lang="en">Velocity, Key, Random, Pad</b></th><td data-h="Verlauf">Der Wert gilt für eine Note.</td><td data-h="Verwendung">Stärke, Tonhöhe, Zufall und Pad-Nummer verändern den Klang.</td></tr>
+<tr><th scope="row"><b lang="en">Velocity, Key, Random, Trigger no.</b></th><td data-h="Verlauf">Der Wert gilt für eine Note.</td><td data-h="Verwendung">Stärke, Tonhöhe, Zufall und Trigger-Nummer verändern den Klang.</td></tr>
 <tr><th scope="row"><b lang="en">Pressure, CC 74, Bend</b></th><td data-h="Verlauf">Die Werte kommen aus einer MIDI-Datei mit MPE.</td><td data-h="Verwendung">Die feste Wirkung auf Lautstärke, Helligkeit und Tonhöhe bleibt.</td></tr>
 </tbody></table>
-<h3>Ziele pro Kick</h3>
-<p>Manche Ziele tragen den Hinweis <b lang="en">per kick</b>. Sie nehmen ihren Wert im Moment des Stoßes. <b lang="en">Speed spread</b>, <b lang="en">Speed groups</b> und <b lang="en">Group spacing</b> beschreiben die Teilchen am Anfang. Sie wirken deshalb nur, wenn ein Stoß die Teilchen neu verteilt: beim ersten Stoß, ab 2 Hz und bei jeder MIDI-Note. Eine Hüllkurve liefert hier den Wert direkt vor dem Stoß.</p>
+<h3>Ziele pro Stoß</h3>
+<p>Manche Ziele tragen den Hinweis <b lang="en">per impulse</b>. Sie nehmen ihren Wert im Moment des Stoßes. <b lang="en">Speed spread</b>, <b lang="en">Speed groups</b> und <b lang="en">Group spacing</b> beschreiben die Teilchen am Anfang. Sie wirken deshalb nur, wenn ein Stoß die Teilchen neu verteilt: beim ersten Stoß, ab 2 Hz und bei jeder MIDI-Note. Eine Hüllkurve liefert hier den Wert direkt vor dem Stoß.</p>
 <h3>Matrix</h3>
 <p>Die Matrix enthält bis zu 32 Verbindungen. <b lang="en">Depth</b> bestimmt die Tiefe als Anteil am Regelweg. Mehrere Quellen addieren sich, der Wert bleibt aber im Bereich des Reglers. <b lang="en">Via</b> ist eine zweite Quelle, die die Tiefe steuert. Auch die Tiefe einer Verbindung und die <b lang="en">Rate</b> eines LFO sind Ziele.</p>
 <p>Jede Verbindung hat eine Zeile. Die Nummer schaltet sie ein und aus, der Name öffnet die übrigen Werte. Mit den beiden Listen oben siehst du nur die Verbindungen einer Quelle oder eines Ziels.</p>
@@ -213,8 +213,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <tr><th scope="row"><math><mi>p</mi></math></th><td>Geschwindigkeit des Teilchens gegenüber dem Ring</td><td>rad/s</td></tr>
 <tr><th scope="row"><math><mrow><mi>θ</mi><mo lspace="0" rspace="0">′</mo></mrow></math>, <math><mrow><mi>p</mi><mo lspace="0" rspace="0">′</mo></mrow></math></th><td>Ort und Geschwindigkeit nach dem Vorgang</td><td>rad, rad/s</td></tr>
 <tr><th scope="row"><math><mi>A</mi></math></th><td>Größte Änderung der Geschwindigkeit bei <var>k</var> = 1</td><td>rad/s</td></tr>
-<tr><th scope="row"><math><mi>k</mi></math></th><td>Zahl des Stoßes und Nummer des Pads, 1 bis 8</td><td>keine</td></tr>
-<tr><th scope="row"><math><mi>w</mi></math></th><td>Form des Stoßes (<b lang="en">Kick shape</b>), −1 bis 1</td><td>keine</td></tr>
+<tr><th scope="row"><math><mi>k</mi></math></th><td>Zahl des Stoßes und Nummer des Triggers, 1 bis 8</td><td>keine</td></tr>
+<tr><th scope="row"><math><mi>w</mi></math></th><td>Form des Stoßes (<b lang="en">Impulse shape</b>), −1 bis 1</td><td>keine</td></tr>
 <tr><th scope="row"><math><mi>s</mi></math></th><td>Zeit der Drift seit dem letzten Stoß; bei <b lang="en">Drift rate</b> 1 gleich der echten Zeit</td><td>s</td></tr>
 <tr><th scope="row"><math><mi>h</mi></math></th><td>Nummer des Teiltons, 1 bis 80</td><td>keine</td></tr>
 <tr><th scope="row"><math><mi>η</mi></math></th><td>Zeitachse des Zustands</td><td>s</td></tr>
@@ -247,7 +247,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <h3>Effekte mit <span lang="en">Far hall</span></h3>
 <ol class="try"><li>Wähle das Muster <b lang="en">Far hall</b>.</li><li>Öffne <b lang="en">Modulation</b> und dann <b lang="en">Effects</b>. Schalte <b lang="en">Reverb</b> aus. Jetzt hörst du die Wiederholungen des Delay deutlich.</li><li>Schalte auch <b lang="en">Delay</b> aus. Die Wiederholungen fehlen, aber der Ton kehrt weiter zurück: Das machen die Gruppen im Ring.</li></ol>
 <!--if no Split rings--><h3>Formen mit <span lang="en">Hollow bass</span></h3>
-<ol class="try"><li>Wähle das Muster <b lang="en">Hollow bass</b>.</li><li>Stelle <b lang="en">Kick shape</b> von <b lang="en">Square</b> auf <b lang="en">Sine</b>. Vergleiche den Klang.</li><li>Stelle <b lang="en">Pickup shape</b> von <b lang="en">Two heads</b> auf <b lang="en">Point</b>. Vergleiche den Klang.</li></ol><!--end-->
+<ol class="try"><li>Wähle das Muster <b lang="en">Hollow bass</b>.</li><li>Stelle <b lang="en">Impulse shape</b> von <b lang="en">Square</b> auf <b lang="en">Sine</b>. Vergleiche den Klang.</li><li>Stelle <b lang="en">Pickup shape</b> von <b lang="en">Two heads</b> auf <b lang="en">Point</b>. Vergleiche den Klang.</li></ol><!--end-->
 <!--if no Bell tower--><h3>Vokale mit <span lang="en">Talking ring</span></h3>
 <ol class="try"><li>Wähle das Muster <b lang="en">Talking ring</b>.</li><li>Drücke 12-mal auf <b>+</b>. Die Tonhöhe ist jetzt A3.</li><li>Stelle <b lang="en">Pickup shape</b> auf <b lang="en">Voice O</b> und danach auf <b lang="en">Voice I</b>. Vergleiche die Vokale.</li></ol><!--end-->
 </section>
@@ -288,7 +288,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </ul>
 <ol class="steps">
 <li><svg viewBox="0 0 200 200" role="img" aria-label="Ring with evenly distributed particles, no tone"><use href="#s1"/></svg><div><h3>Even distribution</h3><p>The particles are evenly distributed on the ring. The density is the same at all positions. You hear nothing.</p></div></li>
-<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring after the kick, arrows show fast and slow particles"><use href="#s2"/></svg><div><h3>Kick</h3><p>A pad or a step starts a kick. The kick changes the speed of each particle. The change depends on the position of the particle. Some particles become faster, and other particles become slower.</p></div></li>
+<li><svg viewBox="0 0 200 200" role="img" aria-label="Ring after the impulse, arrows show fast and slow particles"><use href="#s2"/></svg><div><h3>Impulse</h3><p>A trigger or a step starts an impulse. The impulse changes the speed of each particle. The change depends on the position of the particle. Some particles become faster, and other particles become slower.</p></div></li>
 <li><svg viewBox="0 0 200 200" role="img" aria-label="Ring with one dense area"><use href="#s3"/></svg><div><h3>Drift</h3><p>Fast particles catch up with slow particles. The name of this movement is drift. The drift makes dense areas.</p></div></li>
 <li><svg viewBox="0 0 200 200" role="img" aria-label="The ring turns, the dense area is at the pickup"><use href="#s4"/></svg><div><h3>Tone</h3><p>The ring turns at the pitch. At 220 Hz, it turns 220 times each second. The dense areas move past the pickup. The pickup makes the tone from the changes in density.</p></div></li>
 <li><svg viewBox="0 0 200 200" role="img" aria-label="Fast and slow particles are mixed on the full ring, the tone is quiet"><use href="#s5"/></svg><div><h3>Decay</h3><p>The drift continues. The particles move apart, and the dense areas disappear. The tone becomes quiet.</p></div></li>
@@ -297,22 +297,22 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 
 <section id="en-echo">
 <h2>The echo</h2>
-<p>After the kick, the position and the speed of the particles are related. This relation is the order. After the decay, the order is not gone. It stays in the speeds of the particles. A second kick can bring it back. Then new dense areas occur, and you hear an echo.</p>
-<p>The number <var>k</var> is the number of the pad. A kick with <var>k</var> = 2 makes two dense areas on the ring. Example: The first kick has <var>k</var> = 1. After the time <var>T</var>, a kick with <var>k</var> = 2 follows. The echo comes at about the time <var>T</var> after the second kick.</p>
+<p>After the impulse, the position and the speed of the particles are related. This relation is the order. After the decay, the order is not gone. It stays in the speeds of the particles. A second impulse can bring it back. Then new dense areas occur, and you hear an echo.</p>
+<p>The number <var>k</var> is the number of the trigger. An impulse with <var>k</var> = 2 makes two dense areas on the ring. Example: The first impulse has <var>k</var> = 1. After the time <var>T</var>, an impulse with <var>k</var> = 2 follows. The echo comes at about the time <var>T</var> after the second impulse.</p>
 <figure>
-<svg class="time" role="img" aria-label="Time axis: kick 1, after the time T kick 2, after the time T the echo">
+<svg class="time" role="img" aria-label="Time axis: impulse 1, after the time T impulse 2, after the time T the echo">
 <svg x="0" y="82" width="100%" height="118" viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#ec"/></svg>
 <line x1="0" x2="100%" y1="200" y2="200"/><line class="kick" x1="3.8%" x2="3.8%" y1="50" y2="200"/><line class="kick" x1="42.3%" x2="42.3%" y1="50" y2="200"/>
-<text x="3%" y="16">Kick 1</text><text class="k" x="3%" y="38">k = 1</text><text x="41.5%" y="16">Kick 2</text><text class="k" x="41.5%" y="38">k = 2</text><text x="80.8%" y="38" text-anchor="middle">Echo</text>
+<text x="3%" y="16">Impulse 1</text><text class="k" x="3%" y="38">k = 1</text><text x="41.5%" y="16">Impulse 2</text><text class="k" x="41.5%" y="38">k = 2</text><text x="80.8%" y="38" text-anchor="middle">Echo</text>
 <line x1="3.8%" x2="80.8%" y1="222" y2="222"/><line x1="3.8%" x2="3.8%" y1="215" y2="229"/><line x1="42.3%" x2="42.3%" y1="215" y2="229"/><line x1="80.8%" x2="80.8%" y1="215" y2="229"/>
 <text x="23%" y="246" text-anchor="middle">T</text><text x="61.5%" y="246" text-anchor="middle">T</text><text class="k" x="100%" y="246" text-anchor="end">Time</text>
 </svg>
-<figcaption>The area shows the loudness. The values come from the sound engine: 1.5 Hz for kick 1, 0.6 Hz for kick 2, and <var>T</var> = 1 s. Before the echo, there are weaker echoes.</figcaption>
+<figcaption>The area shows the loudness. The values come from the sound engine: 1.5 Hz for impulse 1, 0.6 Hz for impulse 2, and <var>T</var> = 1 s. Before the echo, there are weaker echoes.</figcaption>
 </figure>
-<p>The second kick must be weaker than 2 Hz. At 2 Hz or more, the kick first distributes the particles evenly again, and the old order is gone. The designs Accelerator and Pins show the strength in Hz on the pad.</p>
+<p>The second impulse must be weaker than 2 Hz. At 2 Hz or more, the impulse first distributes the particles evenly again, and the old order is gone. The designs Accelerator and Pins show the strength in Hz on the trigger.</p>
 <p>Diffusion changes the speeds at random. Thus, it makes the echo weaker.</p>
 <h3>Echo in each note</h3>
-<p>With <b>Echo strength</b> above 0 %, a second kick follows each note automatically. It does not clear the order, also after a strong kick or in a melody. The tone decays and then returns. If you hold the note, <b>Hold strength</b> brakes only at the echo. If a new note comes before that on the same voice, the echo of the old note does not come.</p>
+<p>With <b>Echo strength</b> above 0 %, a second impulse follows each note automatically. It does not clear the order, also after a strong impulse or in a melody. The tone decays and then returns. If you hold the note, <b>Hold strength</b> brakes only at the echo. If a new note comes before that on the same voice, the echo of the old note does not come.</p>
 </section>
 
 <section id="en-controls">
@@ -324,10 +324,10 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <!--if Group spacing--><tr><th scope="row"><b>Group spacing</b><span>0–16 Hz</span></th><td data-h="Process in the ring">This control sets the spacing between the speeds of the groups. The order comes back after 1/spacing seconds.</td><td data-h="Effect on the sound">At a spacing of 2 Hz, the tone comes back after 0.5 s. This is correct for <b>Drift rate</b> 1.</td></tr><!--end-->
 <tr><th scope="row"><b>Diffusion</b><span>0–4</span></th><td data-h="Process in the ring">This control changes the speeds at random. It erases the order.</td><td data-h="Effect on the sound">More diffusion makes the tone shorter and the echo weaker.</td></tr>
 <tr><th scope="row"><b>Drift rate</b><span>−1 to 2</span></th><td data-h="Process in the ring">This control sets the rate of the drift. At a negative value, the drift goes backward.</td><td data-h="Effect on the sound">A higher rate makes the tone shorter.</td></tr>
-<tr><th scope="row"><b>Hold strength</b><span>0–100 %</span></th><td data-h="Process in the ring">This control slows the drift while you hold a pad. In a melody, it slows the drift for the length of each note.</td><td data-h="Effect on the sound">The tone stays longer.</td></tr>
-<tr><th scope="row"><b>Echo strength</b><span>0–200 %</span></th><td data-h="Process in the ring">This control sets the strength of the second kick. 0 % switches it off. At 100 %, the first echo is strongest, for each echo time.</td><td data-h="Effect on the sound">The tone returns after the decay. Above 100 %, the echo has a different colour and divides into several echoes.</td></tr>
-<tr><th scope="row"><b>Echo time</b><span>0.1–2 s</span></th><td data-h="Process in the ring">This control sets the time <var>T</var> between the two kicks.</td><td data-h="Effect on the sound">With a longer time, the tone returns later.</td></tr>
-<tr><th scope="row"><b>Echo number</b><span>2–6</span></th><td data-h="Process in the ring">The second kick has the number of the first kick, multiplied by this value <var>n</var>.</td><td data-h="Effect on the sound">The echo comes <var>T</var>/(<var>n</var> − 1) after the second kick. With a larger number, it sounds higher.</td></tr>
+<tr><th scope="row"><b>Hold strength</b><span>0–100 %</span></th><td data-h="Process in the ring">This control slows the drift while you hold a trigger. In a melody, it slows the drift for the length of each note.</td><td data-h="Effect on the sound">The tone stays longer.</td></tr>
+<tr><th scope="row"><b>Echo strength</b><span>0–200 %</span></th><td data-h="Process in the ring">This control sets the strength of the second impulse. 0 % switches it off. At 100 %, the first echo is strongest, for each echo time.</td><td data-h="Effect on the sound">The tone returns after the decay. Above 100 %, the echo has a different colour and divides into several echoes.</td></tr>
+<tr><th scope="row"><b>Echo time</b><span>0.1–2 s</span></th><td data-h="Process in the ring">This control sets the time <var>T</var> between the two impulses.</td><td data-h="Effect on the sound">With a longer time, the tone returns later.</td></tr>
+<tr><th scope="row"><b>Echo number</b><span>2–6</span></th><td data-h="Process in the ring">The second impulse has the number of the first impulse, multiplied by this value <var>n</var>.</td><td data-h="Effect on the sound">The echo comes <var>T</var>/(<var>n</var> − 1) after the second impulse. With a larger number, it sounds higher.</td></tr>
 <!--if Partial shift--><tr><th scope="row"><b>Partial shift</b><span>0–100 %</span></th><td data-h="Process in the ring">Each wave of the density turns at its own rate.</td><td data-h="Effect on the sound">This control moves the partials from the harmonic series to the partials of a body.</td></tr><!--end-->
 <tr><th scope="row"><b>Pickup width</b><span>0.2–12°</span></th><td data-h="Process in the ring">This control sets the width of the pickup.</td><td data-h="Effect on the sound">A wide pickup reads fewer high partials.</td></tr>
 <tr><th scope="row"><b>Output level</b><span>0–100 %</span></th><td data-h="Process in the ring">This control changes nothing in the ring.</td><td data-h="Effect on the sound">This control sets the loudness.</td></tr>
@@ -336,8 +336,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 
 <section id="en-shapes">
 <h2>Shapes</h2>
-<h3>Kick shape</h3>
-<p>This shape sets how the kick changes the speed at each position. The list contains <b>Sine</b>, <b>Sawtooth</b>, <b>Square</b>, <b>Pulse</b>, and <b>Double wave</b>. You can also draw the shape.</p>
+<h3>Impulse shape</h3>
+<p>This shape sets how the impulse changes the speed at each position. The list contains <b>Sine</b>, <b>Sawtooth</b>, <b>Square</b>, <b>Pulse</b>, and <b>Double wave</b>. You can also draw the shape.</p>
 <h3>Pickup shape</h3>
 <p>This shape sets where the pickup reads the density. <b>Point</b> reads one position, and <b>Two heads</b> reads two positions. <b>Half ring</b> reads one half of the ring. <b>Organ</b> reads the partials 1, 2, 3, 4, 6, and 8. You can also draw the shape.</p>
 <p><b>Voice A</b>, <b>Voice O</b>, and <b>Voice I</b> make the sound of vowels. These three shapes are correct only near A3.</p>
@@ -350,14 +350,14 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <h2>Modulation</h2>
 <p>A source moves a control. Drag the source to the control. You can also do this without dragging: first select the source, then the control. The control shows the range in the colour of the source, and the current value as a point.</p>
 <table class="ctl"><thead><tr><th scope="col">Source</th><th scope="col">Course</th><th scope="col">Use</th></tr></thead><tbody>
-<tr><th scope="row"><b>LFO 1–3</b></th><td data-h="Course">A wave repeats, freely or in time with the tempo.</td><td data-h="Use"><b>Free</b> is the same for all notes. <b>Retrigger</b> starts at each kick. <b>One shot</b> runs one time.</td></tr>
-<tr><th scope="row"><b>Env 1–2</b></th><td data-h="Course">The envelope starts at each kick and ends with the release.</td><td data-h="Use">A step has no release. It follows the curve to the end of <b>Decay</b> and then fades out.</td></tr>
+<tr><th scope="row"><b>LFO 1–3</b></th><td data-h="Course">A wave repeats, freely or in time with the tempo.</td><td data-h="Use"><b>Free</b> is the same for all notes. <b>Retrigger</b> starts at each impulse. <b>One shot</b> runs one time.</td></tr>
+<tr><th scope="row"><b>Env 1–2</b></th><td data-h="Course">The envelope starts at each impulse and ends with the release.</td><td data-h="Use">A step has no release. It follows the curve to the end of <b>Decay</b> and then fades out.</td></tr>
 <tr><th scope="row"><b>Macro 1–4</b></th><td data-h="Course">You set the value.</td><td data-h="Use">One control moves many targets.</td></tr>
-<tr><th scope="row"><b>Velocity, Key, Random, Pad</b></th><td data-h="Course">The value is for one note.</td><td data-h="Use">Strength, pitch, chance and pad number change the sound.</td></tr>
+<tr><th scope="row"><b>Velocity, Key, Random, Trigger no.</b></th><td data-h="Course">The value is for one note.</td><td data-h="Use">Strength, pitch, chance and trigger number change the sound.</td></tr>
 <tr><th scope="row"><b>Pressure, CC 74, Bend</b></th><td data-h="Course">The values come from a MIDI file with MPE.</td><td data-h="Use">The fixed effect on loudness, brightness and pitch stays.</td></tr>
 </tbody></table>
-<h3>Targets per kick</h3>
-<p>Some targets have the label <b>per kick</b>. They take their value at the moment of the kick. <b>Speed spread</b>, <b>Speed groups</b> and <b>Group spacing</b> describe the particles at the start. For this reason they have an effect only when a kick distributes the particles again: at the first kick, from 2 Hz, and at each MIDI note. An envelope gives its value directly before the kick here.</p>
+<h3>Targets per impulse</h3>
+<p>Some targets have the label <b>per impulse</b>. They take their value at the moment of the impulse. <b>Speed spread</b>, <b>Speed groups</b> and <b>Group spacing</b> describe the particles at the start. For this reason they have an effect only when an impulse distributes the particles again: at the first impulse, from 2 Hz, and at each MIDI note. An envelope gives its value directly before the impulse here.</p>
 <h3>Matrix</h3>
 <p>The matrix holds up to 32 connections. <b>Depth</b> is a part of the range of the control. The sources of one target add up, but the value stays in the range of the control. <b>Via</b> is a second source that controls the depth. The depth of a connection and the <b>Rate</b> of an LFO are targets too.</p>
 <p>Each connection has one line. The number switches it on and off, and the name opens the other values. The two lists at the top show only the connections of one source or one target.</p>
@@ -375,7 +375,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 </tbody></table>
 <p><b>Mix</b> sets the part of the effect. Most controls are targets of the modulation too. They have one value for all notes. After <b>Stop</b>, the delay and the reverb fade out. The silent preview starts only after that, and it shows no effects.</p>
 <h3>Delay and echo are different</h3>
-<p><b>Echo strength</b> works in the ring. A second kick brings the order of the particles back, and this makes a new tone. The picture shows this process. The <b>Delay</b> works after the ring. It stores the audio signal and plays it again, also an echo. You cannot see it in the picture.</p>
+<p><b>Echo strength</b> works in the ring. A second impulse brings the order of the particles back, and this makes a new tone. The picture shows this process. The <b>Delay</b> works after the ring. It stores the audio signal and plays it again, also an echo. You cannot see it in the picture.</p>
 </section>
 
 <section id="en-picture">
@@ -392,8 +392,8 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <section id="en-math">
 <h2>Physics and mathematics</h2>
 <p>This section contains the formulas. You can understand the other sections without it.</p>
-<h3>Kick</h3>
-<p>The kick changes the speed <var>p</var> of a particle at the position <var>θ</var>.</p>
+<h3>Impulse</h3>
+<p>The impulse changes the speed <var>p</var> of a particle at the position <var>θ</var>.</p>
 <div class="f two"><math><mrow><mi>p</mi><mo lspace="0" rspace="0">′</mo></mrow><mo>=</mo><mi>p</mi><mo>+</mo><mfrac><mrow><mi>A</mi></mrow><mrow><mi>k</mi></mrow></mfrac><mo>·</mo><mi>w</mi><mo stretchy="false">(</mo><mi>k</mi><mi>θ</mi><mo stretchy="false">)</mo></math><math class="n"><mi>A</mi><mo>=</mo><mn>2</mn><mi>π</mi><mo>·</mo><mtext>strength in Hz</mtext></math></div>
 <h3>Drift</h3>
 <p>The drift changes the position of a particle.</p>
@@ -405,18 +405,18 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <p>The program reads the state at <var>η</var> = <var>h</var> · <var>s</var> and adds 80 partials.</p>
 <div class="f"><!--if Partial shift--><math><mi>y</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munderover displaystyle="true"><mo movablelimits="false" largeop="true">∑</mo><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><mn>80</mn></munderover></math><math><mi class="u">Re</mi><mo stretchy="false">[</mo><msub><mi>G</mi><mi>h</mi></msub><mo>·</mo><msub><mi>F</mi><mi>h</mi></msub><mo stretchy="false">(</mo><mi>h</mi><mo>·</mo><mi>s</mi><mo stretchy="false">)</mo></math><math><mo form="infix">·</mo><mi class="u">exp</mi><mo stretchy="false">(</mo><mo form="prefix">−</mo><mi>i</mi><mo>·</mo><mn>2</mn><mi>π</mi><mo>·</mo><mi>f</mi><mo>·</mo><msub><mi>r</mi><mi>h</mi></msub><mo>·</mo><mi>t</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></math><!--end--><!--if no Partial shift--><math><mi>y</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munderover displaystyle="true"><mo movablelimits="false" largeop="true">∑</mo><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><mn>80</mn></munderover></math><math><mi class="u">Re</mi><mo stretchy="false">[</mo><msub><mi>G</mi><mi>h</mi></msub><mo>·</mo><msub><mi>F</mi><mi>h</mi></msub><mo stretchy="false">(</mo><mi>h</mi><mo>·</mo><mi>s</mi><mo stretchy="false">)</mo></math><math><mo form="infix">·</mo><mi class="u">exp</mi><mo stretchy="false">(</mo><mo form="prefix">−</mo><mi>i</mi><mo>·</mo><mn>2</mn><mi>π</mi><mo>·</mo><mi>f</mi><mo>·</mo><mi>h</mi><mo>·</mo><mi>t</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></math><!--end--></div>
 <h3>Echo time</h3>
-<p>The first kick has the number 1, and the second kick has the number <var>k</var>. The echo comes at about this time after the second kick:</p>
+<p>The first impulse has the number 1, and the second impulse has the number <var>k</var>. The echo comes at about this time after the second impulse:</p>
 <div class="f"><math><mstyle displaystyle="true"><mfrac><mrow><mi>T</mi></mrow><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></mfrac></mstyle></math></div>
-<p>The effect of the kicks is related to the echo in particle accelerators.</p>
+<p>The effect of the impulses is related to the echo in particle accelerators.</p>
 <h3>Symbols</h3>
 <table class="sym"><thead><tr><th scope="col">Symbol</th><th scope="col">Meaning</th><th scope="col">Unit</th></tr></thead><tbody>
 <tr><th scope="row"><math><mi>θ</mi></math></th><td>Position of the particle on the ring, as an angle</td><td>rad</td></tr>
 <tr><th scope="row"><math><mi>p</mi></math></th><td>Speed of the particle relative to the ring</td><td>rad/s</td></tr>
 <tr><th scope="row"><math><mrow><mi>θ</mi><mo lspace="0" rspace="0">′</mo></mrow></math>, <math><mrow><mi>p</mi><mo lspace="0" rspace="0">′</mo></mrow></math></th><td>Position and speed after the process</td><td>rad, rad/s</td></tr>
 <tr><th scope="row"><math><mi>A</mi></math></th><td>Largest change of the speed at <var>k</var> = 1</td><td>rad/s</td></tr>
-<tr><th scope="row"><math><mi>k</mi></math></th><td>Number of the kick and number of the pad, 1 to 8</td><td>none</td></tr>
-<tr><th scope="row"><math><mi>w</mi></math></th><td>Shape of the kick (<b>Kick shape</b>), −1 to 1</td><td>none</td></tr>
-<tr><th scope="row"><math><mi>s</mi></math></th><td>Time of the drift since the last kick; at <b>Drift rate</b> 1 equal to the real time</td><td>s</td></tr>
+<tr><th scope="row"><math><mi>k</mi></math></th><td>Number of the impulse and number of the trigger, 1 to 8</td><td>none</td></tr>
+<tr><th scope="row"><math><mi>w</mi></math></th><td>Shape of the impulse (<b>Impulse shape</b>), −1 to 1</td><td>none</td></tr>
+<tr><th scope="row"><math><mi>s</mi></math></th><td>Time of the drift since the last impulse; at <b>Drift rate</b> 1 equal to the real time</td><td>s</td></tr>
 <tr><th scope="row"><math><mi>h</mi></math></th><td>Number of the partial, 1 to 80</td><td>none</td></tr>
 <tr><th scope="row"><math><mi>η</mi></math></th><td>Time axis of the state</td><td>s</td></tr>
 <tr><th scope="row"><math><msub><mi>F</mi><mi>h</mi></msub></math></th><td>State for partial <var>h</var>; the absolute value is 1 or less</td><td>none</td></tr>
@@ -427,7 +427,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <tr><th scope="row"><math><msub><mi>G</mi><mi>h</mi></msub></math></th><td>Shape and width of the pickup for partial <var>h</var></td><td>none</td></tr>
 <tr><th scope="row"><math><mi>f</mi></math></th><td>Pitch</td><td>Hz</td></tr>
 <!--if Partial shift--><tr><th scope="row"><math><msub><mi>r</mi><mi>h</mi></msub></math></th><td>Frequency of partial <var>h</var>, divided by <var>f</var>. The harmonic series has <math><msub><mi>r</mi><mi>h</mi></msub><mo>=</mo><mi>h</mi></math>.</td><td>none</td></tr><!--end-->
-<tr><th scope="row"><math><mi>T</mi></math></th><td>Time between the two kicks</td><td>s</td></tr>
+<tr><th scope="row"><math><mi>T</mi></math></th><td>Time between the two impulses</td><td>s</td></tr>
 <tr><th scope="row"><math><mo>∑</mo></math>, <math><mi class="u">Re</mi></math>, <math><mi class="u">exp</mi></math></th><td>Sum, real part, exponential function</td><td>none</td></tr>
 </tbody></table>
 </section>
@@ -438,9 +438,9 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <h3>Echo in each note with Second wave</h3>
 <ol class="try"><li>Select the pattern <b>Second wave</b>. Each tone decays and returns.</li><li>Set <b>Echo strength</b> to 0 %. The return is gone.</li><li>Set <b>Echo strength</b> to 100 % again and <b>Echo number</b> to 3. The echo comes earlier and sounds higher.</li></ol>
 <h3>Echo with Quiet trigger</h3>
-<ol class="try"><li>Select the pattern <b>Quiet trigger</b>.</li><li>Press <b>Start</b> if the pattern does not play.</li><li>Listen to the tone after the second kick. This tone contains the echo.</li><li>Set <b>Diffusion</b> to the highest value. The echo becomes weaker.</li></ol>
+<ol class="try"><li>Select the pattern <b>Quiet trigger</b>.</li><li>Press <b>Start</b> if the pattern does not play.</li><li>Listen to the tone after the second impulse. This tone contains the echo.</li><li>Set <b>Diffusion</b> to the highest value. The echo becomes weaker.</li></ol>
 <!--if Split rings--><h3>Groups with Split rings</h3>
-<ol class="try"><li>Select the pattern <b>Split rings</b>.</li><li>Listen to the tone after the first kick. It comes back again and again.</li><li>Set <b>Group spacing</b> to 1 Hz. The tone comes back later.</li><li>Set <b>Speed groups</b> to 1. The tone decays and does not come back.</li></ol><!--end-->
+<ol class="try"><li>Select the pattern <b>Split rings</b>.</li><li>Listen to the tone after the first impulse. It comes back again and again.</li><li>Set <b>Group spacing</b> to 1 Hz. The tone comes back later.</li><li>Set <b>Speed groups</b> to 1. The tone decays and does not come back.</li></ol><!--end-->
 <!--if Bell tower--><h3>Partials with Bell tower</h3>
 <ol class="try"><li>Select the pattern <b>Bell tower</b>.</li><li>Set <b>Partial shift</b> slowly to 0 %. Then the partials are the harmonic series.</li><li>In <b>Partials</b>, select the body <b>Metal plate</b>. Compare the sound with <b>Bell</b>.</li></ol><!--end-->
 <!--if Slow lens--><h3>Modulation with Slow lens</h3>
@@ -448,7 +448,7 @@ dl{margin:0;max-width:29em}dt{font-weight:600}dd{margin:0 0 .8em}
 <h3>Effects with Far hall</h3>
 <ol class="try"><li>Select the pattern <b>Far hall</b>.</li><li>Open <b>Modulation</b> and then <b>Effects</b>. Switch <b>Reverb</b> off. Now you hear the repeats of the delay clearly.</li><li>Switch <b>Delay</b> off too. The repeats are gone, but the tone still returns: the groups in the ring do this.</li></ol>
 <!--if no Split rings--><h3>Shapes with Hollow bass</h3>
-<ol class="try"><li>Select the pattern <b>Hollow bass</b>.</li><li>Set <b>Kick shape</b> from <b>Square</b> to <b>Sine</b>. Compare the sound.</li><li>Set <b>Pickup shape</b> from <b>Two heads</b> to <b>Point</b>. Compare the sound.</li></ol><!--end-->
+<ol class="try"><li>Select the pattern <b>Hollow bass</b>.</li><li>Set <b>Impulse shape</b> from <b>Square</b> to <b>Sine</b>. Compare the sound.</li><li>Set <b>Pickup shape</b> from <b>Two heads</b> to <b>Point</b>. Compare the sound.</li></ol><!--end-->
 <!--if no Bell tower--><h3>Vowels with Talking ring</h3>
 <ol class="try"><li>Select the pattern <b>Talking ring</b>.</li><li>Press <b>+</b> 12 times. The pitch is now A3.</li><li>Set <b>Pickup shape</b> to <b>Voice O</b> and then to <b>Voice I</b>. Compare the vowels.</li></ol><!--end-->
 </section>
