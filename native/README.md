@@ -42,9 +42,10 @@ The files have no signature. Windows SmartScreen shows a warning at the first st
    ```
    npm test
    ctest --test-dir build -C Release --output-on-failure
+   set PES_PRESETS=%TEMP%\pes-check-%RANDOM%
    build\Release\pes-check-window.exe
    ```
-   The last program opens the window of the plugin in a small host and uses it for about one minute. Do not use the mouse in it.
+   The last program opens the window of the plugin in a small host and uses it for about one minute. Do not use the mouse in it. `PES_PRESETS` is a new folder for its presets; without it the program does not start, so that your own presets are safe.
 
 The results are in `build\PhaseEchoSynth_artefacts\Release`:
 

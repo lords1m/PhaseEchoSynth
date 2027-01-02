@@ -69,7 +69,10 @@ function see(src,n,g,hit){const e=g.e,go=r.on&&r.ring===n,keep=go?e.keep:0,D2=V.
   if(r.vw.has(r.id)){r.old=r.vw.get(r.id);r.oe=r.e}r.e=e;r.ring=n;r.id=g.view;r.ks=g.ks;r.t0=g.t;r.f0=e.f;if(hit){r.s=0;r.al=V.flow;r.t=g.t;r.f=e.f}r.on=1;r.rev++;r.sig=e.sig+e.gam;r.U=e.u?e.u[e.u.length-1]:0;if(e.wipe||!hit){r.adv=0;r.ph.fill(0)}
   // the speed scale follows the force, so that a larger speed spread is a wider band
   r.to=8+r.ks.reduce((a,x)=>a+x.A,0)*.95+1.3*r.sig+r.U}
-function sync(src,st,t){if(src==='A'){r.out=st.lvl;if(st.lvl>.0015||st.fx||st.rings.some(o=>o.wait))until=Math.max(until,t+(NATIVE?900:300))}if(src!==r.src)return;const sh=st.rings.find(o=>o.n===r.ring);r.mod=sh&&r.on?sh.m:st.m;
+function sync(src,st,t){if(src==='A'){r.out=st.lvl;if(st.lvl>.0015||st.fx||st.rings.some(o=>o.wait))until=Math.max(until,NATIVE?performance.now()+900:t+300)}
+  // plugin: the page stood still for a moment (slow graphics) and the preview began, but a note still sounds: back to the sound
+  if(NATIVE&&src==='A'&&r.src==='P'&&st.rings.some(o=>RG.A.has(o.n)&&o.lv>.05))noShow('A');
+  if(src!==r.src)return;const sh=st.rings.find(o=>o.n===r.ring);r.mod=sh&&r.on?sh.m:st.m;
   // when the note in the scene is over, show the loudest note that you still hear
   const now=st.rings.find(o=>o.n===r.ring);let b=now;for(const o of st.rings)if(RG[src].has(o.n)&&(!b||o.lv>b.lv))b=o;if(b&&b!==now&&b.lv>.05&&b.lv>20*(now?now.lv:0)&&t-r.t0>120)see(src,b.n,RG[src].get(b.n),0);
   for(const o of st.rings)if(o.n===r.ring){r.s=o.s;r.al=o.al;r.held=o.held;r.t=t;r.f=o.f}}

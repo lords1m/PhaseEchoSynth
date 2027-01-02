@@ -116,7 +116,16 @@ TEST("controls: automation in both directions, notes, steps with the host") {
   h.js("document.getElementById('c-pick').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}))");
   EXPECT(h.becomes([&] { return h.p->par(P_PICK).value() > v0; }));
   EXPECT(h.becomes([&] { return h.begins == b0 + 1 && h.ends == h.begins; }));
-  EXPECT(h.js("document.querySelector('#c-pick output').textContent") == parText(P_PICK, h.p->par(P_PICK).value()));
+  EXPECT(h.until("document.querySelector('#c-pick output').textContent", parText(P_PICK, h.p->par(P_PICK).value())));
+  // a note that stays. The host stands still for a moment, and the page begins its preview: after that, it shows the sound again and not the preview
+  onMain([&] { h.p->par(P_FORGET).put(0); h.p->par(P_HALT).put(parInfo(P_HALT).hi); return 0; });
+  h.note(57, true);
+  EXPECT(h.until("document.getElementById('state').textContent", "sound"));
+  onMain([] { std::this_thread::sleep_for(std::chrono::milliseconds(2500)); return 0; });
+  EXPECT_MSG(h.level > .02, std::to_string(h.level));
+  EXPECT(h.until("document.getElementById('state').textContent", "sound"));
+  h.note(57, false);
+  EXPECT(h.becomes([&] { return h.level < 1e-3; }, 9000));
   // a pattern: its data come to the instrument, and the sequencer stays off
   choose(h, "1");
   EXPECT(h.becomes([&] { return h.p->preset()["bpm"].num() == 125; }));
@@ -208,6 +217,10 @@ int main(int argc, char** argv) {
   if (argc >= 2 && std::string(argv[1]) == "--juce-gtkwebkitfork-child") return juce_gtkWebkitMain(argc, argv);
   juce::JUCEApplicationBase::createInstance = []() -> juce::JUCEApplicationBase* { return nullptr; }; // JUCE starts the second process only for a program of its own
 #endif
+  if (!juce::File::isAbsolutePath(juce::SystemStats::getEnvironmentVariable("PES_PRESETS", {})) || juce::File(juce::SystemStats::getEnvironmentVariable("PES_PRESETS", {})).getChildFile("phase-echo-presets.json").exists()) {
+    std::printf("Set PES_PRESETS to an empty folder for the test, so that it does not touch your presets.\n");
+    return 1;
+  }
   const juce::ScopedJuceInitialiser_GUI gui;
   int result = 1;
   std::thread t([&] { result = check::run(argc, argv); juce::MessageManager::getInstance()->stopDispatchLoop(); });
