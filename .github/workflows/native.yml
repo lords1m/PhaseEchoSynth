@@ -4,7 +4,7 @@ name: Native
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['native/**', 'src/**', 'scripts/**', 'build.mjs', 'package-lock.json', '.github/workflows/native.yml']
+    paths: ['native/**', 'src/**', 'scripts/**', 'build.mjs', 'package*.json', '.github/workflows/native.yml']
   workflow_dispatch:
 
 permissions:
