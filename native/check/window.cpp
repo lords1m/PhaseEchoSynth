@@ -21,6 +21,8 @@ template <class F> static auto onMain(F&& f) { // the test has a thread of its o
   done.wait(-1);
   return *r;
 }
+// a machine without a graphics card needs more time: PES_SLOW=8 waits up to 8 times as long
+static int slow() { static const int v = juce::jmax(1, juce::SystemStats::getEnvironmentVariable("PES_SLOW", "1").getIntValue()); return v; }
 struct Head final : juce::AudioPlayHead { PositionInfo p; juce::Optional<PositionInfo> getPosition() const override { return p; } };
 struct Host : juce::AudioProcessorListener {
   std::unique_ptr<Processor> p;
@@ -80,16 +82,16 @@ struct Host : juce::AudioProcessorListener {
       return true;
     });
     if (!sent) return "no WebView";
-    return r->first.wait(3000) ? r->second : "no answer";
+    return r->first.wait(3000. * slow()) ? r->second : "no answer";
   }
   bool until(const std::string& code, const std::string& want = "true", int ms = 6000) {
     std::string v;
     const auto t0 = std::chrono::steady_clock::now();
-    while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(ms)) { v = js(code); if (v == want) return true; std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+    while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(ms * slow())) { v = js(code); if (v == want) return true; std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
     std::cout << "    " << code << " is " << v << ", not " << want << std::endl;
     return false;
   }
-  bool becomes(const std::function<bool()>& f, int ms = 4000) { for (int t = 0; t < ms; t += 20) { if (f()) return true; std::this_thread::sleep_for(std::chrono::milliseconds(20)); } return false; }
+  bool becomes(const std::function<bool()>& f, int ms = 4000) { for (int t = 0; t < ms * slow(); t += 20) { if (f()) return true; std::this_thread::sleep_for(std::chrono::milliseconds(20)); } return false; }
 };
 static const std::string TEMPTEXT = "document.querySelector('#c-temp output').textContent";
 
@@ -99,7 +101,7 @@ static void rust(Host& h) { // pattern with modulation and effects: data that ar
   choose(h, "15");
   EXPECT(h.becomes([&] { const auto o = h.p->preset(); return o["fx"]["dType"].str() == "fold" && o["mod"]["con"].size() == 3 && o["form"].str() == "saw"; }));
   EXPECT(h.becomes([&] { return std::fabs(h.p->par(parOf("fCut")).value() - 420) < 1e-6; }));
-  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  std::this_thread::sleep_for(std::chrono::milliseconds(300 * slow()));
 }
 TEST("controls: automation in both directions, notes, steps with the host") {
   Host h;
@@ -131,7 +133,7 @@ TEST("controls: automation in both directions, notes, steps with the host") {
   h.js("document.getElementById('play').click()");
   EXPECT(h.becomes([&] { return h.p->par(PAR_SEQ).value() == 1; }));
   EXPECT(h.until("document.getElementById('play').textContent", "Steps on"));
-  EXPECT(h.level < .02);
+  EXPECT(h.becomes([&] { return h.level < .02; })); // the host does not play
   h.play = true;
   EXPECT(h.until("!!document.querySelector('.st.now')"));
   EXPECT(h.until("+document.getElementById('bpm').value", "120"));
@@ -167,12 +169,13 @@ TEST("designs: pictures, close and open, project of the host") {
   rust(h);
   juce::MemoryBlock state;
   onMain([&] { h.p->getStateInformation(state); return 0; });
+  std::cout << "    graphics: " << h.js("(()=>{const g=document.createElement('canvas').getContext('webgl2'),x=g&&g.getExtension('WEBGL_debug_renderer_info');return g?g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER):'no WebGL'})()") << std::endl;
   // four designs
   for (const char* d : {"accel", "orbit", "pins", "glass"}) {
     h.js(std::string("document.querySelector('[data-go=") + d + "]').click()");
     EXPECT(h.until("document.body.dataset.d", d)); EXPECT(h.until("!!document.querySelector('#c-temp output')"));
     h.note(57, true);
-    std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(3000 * slow()));
     EXPECT(picture(d).empty());
     h.note(57, false);
   }
@@ -191,7 +194,7 @@ TEST("designs: pictures, close and open, project of the host") {
   EXPECT(h.until("document.body.dataset.d", "glass"));
   EXPECT(h.js("document.getElementById('preset').selectedOptions[0].textContent") == "Rust drive");
   juce::MemoryBlock again;
-  std::this_thread::sleep_for(std::chrono::milliseconds(700));
+  std::this_thread::sleep_for(std::chrono::milliseconds(700 * slow()));
   onMain([&] { h.p->getStateInformation(again); return 0; });
   EXPECT_MSG(state == again, state.toString().toStdString() + "\n" + again.toString().toStdString()); // the page changes nothing by itself
 }

@@ -1,5 +1,5 @@
 # Starts the program, takes a picture of the screen, closes the window and looks at the exit code.
-param([string]$Exe, [string]$Picture, [int]$Seconds = 8)
+param([string]$Exe, [string]$Picture, [int]$Seconds = 8, [int]$Colours = 0)
 $ErrorActionPreference = 'Stop'
 $p = Start-Process -FilePath $Exe -PassThru
 $null = $p.Handle # without this, the exit code is not there later
@@ -11,7 +11,10 @@ Start-Sleep -Seconds $Seconds
 $p.Refresh()
 if ($p.HasExited) { throw "The program ended by itself, exit code $($p.ExitCode)" }
 if (-not $p.Responding) { $p.Kill(); throw 'The program does not answer' }
-& "$PSScriptRoot/picture.ps1" -Picture $Picture
+Add-Type -Namespace Pes -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, int[] r);'
+$r = New-Object int[] 4
+$null = [Pes.Win]::GetWindowRect($p.MainWindowHandle, $r)
+& "$PSScriptRoot/picture.ps1" -Picture $Picture -Area "$($r -join ',')" -Colours $Colours
 Write-Output "Memory: $([math]::Round($p.WorkingSet64 / 1MB)) MB"
 $null = $p.CloseMainWindow()
 if (-not $p.WaitForExit(20000)) { $p.Kill(); throw 'The program does not close' }
