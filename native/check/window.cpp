@@ -176,6 +176,8 @@ TEST("designs: pictures, close and open, project of the host") {
     EXPECT(h.until("document.body.dataset.d", d)); EXPECT(h.until("!!document.querySelector('#c-temp output')"));
     h.note(57, true);
     std::this_thread::sleep_for(std::chrono::milliseconds(3000 * slow()));
+    // the 3D scene is in the page: many different colours (an empty canvas has one)
+    EXPECT(h.until("(()=>{const c=document.createElement('canvas'),s=document.getElementById('cv');c.width=120;c.height=80;const x=c.getContext('2d');x.drawImage(s,0,0,120,80);return new Set(new Uint32Array(x.getImageData(0,0,120,80).data.buffer)).size>200})()", "true", 10000));
     EXPECT(picture(d).empty());
     h.note(57, false);
   }
